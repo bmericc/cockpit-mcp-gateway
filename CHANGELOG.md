@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-01
+
+### Changed
+
+- Updated FastAPI from `0.162.0` to `0.165.0` and Pydantic from `2.14.2` to `2.14.4`.
+- Updated OpenSSF Scorecard Action to `2.6.0` and the CodeQL SARIF uploader to `4.39.5`.
+
 ## [1.0.1] - 2026-11-18
 
 ### Added
@@ -37,6 +44,7 @@ First versioned release.
 - English interface with Turkish chosen from `Accept-Language`.
 - Docker images for `linux/amd64`, `linux/arm64` and `linux/arm/v7` on GHCR and Docker Hub.
 
-[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/bmericc/cockpit-mcp-gateway/releases/tag/v1.0.0
