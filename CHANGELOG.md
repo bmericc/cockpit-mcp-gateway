@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-09
+
+### Changed
+
+- Updated cryptography from `50.0.2` to `51.0.0`, asyncssh from `2.24.1` to `2.24.2`, httpx from `0.28.1` to `0.29.0`, uvicorn from `0.54.0` to `0.55.0` and bcrypt from `5.0.0` to `5.1.0`.
+- Updated the base `python:3.15-slim` Docker image.
+
 ## [1.0.2] - 2026-12-01
 
 ### Changed
@@ -44,7 +51,8 @@ First versioned release.
 - English interface with Turkish chosen from `Accept-Language`.
 - Docker images for `linux/amd64`, `linux/arm64` and `linux/arm/v7` on GHCR and Docker Hub.
 
-[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/bmericc/cockpit-mcp-gateway/releases/tag/v1.0.0
