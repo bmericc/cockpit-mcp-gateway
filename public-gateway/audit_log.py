@@ -7,8 +7,9 @@ satırı olarak dosyaya eklenir. Dosya büyüyünce `.1` uzantısıyla yedekleni
 import json
 import os
 import sys
-import time
 from typing import Any
+
+import timestamps
 
 LOG_FILE = "data/audit.log"
 MAX_BYTES = int(float(os.getenv("AUDIT_LOG_MAX_MB", "10")) * 1024 * 1024)
@@ -39,7 +40,7 @@ def record(source: str, action: str, status: str = "ok", **fields: Any) -> None:
 
     Boş (None / "") alanlar yazılmaz. Kayıt yazılamazsa işlem bozulmaz; hata stderr'e düşer.
     """
-    entry = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "source": source, "action": action, "status": status}
+    entry = {"at": timestamps.now(), "source": source, "action": action, "status": status}
     entry.update({k: clip(v) for k, v in fields.items() if v not in (None, "", [], {})})
     try:
         os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)

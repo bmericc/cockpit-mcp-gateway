@@ -3,7 +3,6 @@ import base64
 import hashlib
 import json
 import os
-import time
 from typing import Dict, Any
 
 import asyncssh
@@ -11,6 +10,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 import security
 import settings
+import timestamps
 from i18n import t
 
 class StorageError(Exception):
@@ -97,7 +97,7 @@ def shared_key_entry(name: str, key: "asyncssh.SSHKey") -> Dict[str, Any]:
         "fingerprint": key.get_fingerprint(),
         "public": key.export_public_key().decode().strip(),
         "private": encrypt_secret(key.export_private_key().decode()),
-        "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "created": timestamps.now(),
     }
 
 def import_shared_key(name: str, private_text: str, passphrase: str = "") -> Dict[str, Any]:

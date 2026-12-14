@@ -108,6 +108,7 @@ Tüm ayarlar `.env`'dedir. Gateway **hiçbir üçüncü taraf API anahtarı gere
 | --- | --- | --- |
 | `ALLOWED_USERS` | **evet** | Gateway'e girebilecek Cockpit kullanıcıları, virgülle ayrılmış. Boşsa gateway başlamaz. |
 | `PUBLIC_URL` | **evet** | Gateway'in erişildiği HTTPS adres, örn. `https://mcp.example.com`. OAuth yönlendirmeleri ve panelde gösterilen adresler bunu kullanır. |
+| `TIMEZONE` | hayır | Yeni panel kayıtları için IANA saat dilimi; örn. `Europe/Istanbul`. Varsayılan `UTC`. Değişiklikten sonra container'ı yeniden başlatın. |
 | `COCKPIT_AUTH_URL` | hayır | Girişleri doğrulayan Cockpit. Varsayılan `https://host.docker.internal:9090`: gateway'i çalıştıran makinenin Cockpit'i. |
 | `COCKPIT_AUTH_VERIFY_TLS` | hayır | Bu Cockpit'in sertifikasını doğrulamak için `true`. Varsayılan `false` (Cockpit kendinden imzalı sertifika kullanır). |
 | `SECRET_KEY` | hayır | Oturumları imzalar, kayıtlı Cockpit parolalarını ve SSH anahtarlarını şifreler. Boşsa bir kez üretilip `data/.secret_key`'de saklanır. **Sonradan asla değiştirmeyin**: kayıtlı parolalar çözülemez hale gelir. |

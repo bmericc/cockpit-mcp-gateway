@@ -77,16 +77,119 @@ BOOTSTRAP_CDN = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist"
 BOOTSTRAP_CSS_SRI = "sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
 BOOTSTRAP_JS_SRI = "sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
 
+THEME_INIT_SCRIPT = """<script>
+  (function () {
+    var saved;
+    try { saved = localStorage.getItem('cockpit-theme'); } catch (_) {}
+    var theme = saved === 'dark' || saved === 'light' ? saved
+      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-bs-theme', theme);
+  })();
+</script>"""
+
+THEME_TOGGLE_SCRIPT = """<script>
+  (function () {
+    var button = document.getElementById('theme-toggle');
+    if (!button) return;
+    function update() {
+      var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+      button.textContent = dark ? '☀ ' + button.dataset.lightLabel : '☾ ' + button.dataset.darkLabel;
+      button.setAttribute('aria-pressed', String(dark));
+    }
+    button.addEventListener('click', function () {
+      var next = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-bs-theme', next);
+      try { localStorage.setItem('cockpit-theme', next); } catch (_) {}
+      update();
+    });
+    update();
+  })();
+</script>"""
+
 PAGE_STYLE = f"""
 <link rel="stylesheet" href="{BOOTSTRAP_CDN}/css/bootstrap.min.css" integrity="{BOOTSTRAP_CSS_SRI}" crossorigin="anonymous">
 <style>
+  :root, [data-bs-theme="light"] {{
+    --bs-primary: #087f46; --bs-primary-rgb: 8,127,70;
+    --bs-link-color: #087f46; --bs-link-color-rgb: 8,127,70;
+    --bs-link-hover-color: #055e34; --bs-link-hover-color-rgb: 5,94,52;
+    --panel-page-bg: #f0f8f3; --panel-glow: #d9f5e2;
+    --panel-surface: #fff; --panel-border: #d8e9dd; --panel-heading: #133d2a;
+    --panel-muted: #53705e; --panel-table-head: #eaf5ed; --panel-table-hover: #f2faf4;
+    --panel-nav-start: #06351f; --panel-nav-end: #0b6c3b;
+    --panel-hero-start: #075c33; --panel-hero-end: #139457;
+    --panel-button: #087f46; --panel-button-hover: #056b3b; --panel-button-text: #fff;
+    --panel-shadow: #14553218; --panel-input-border: #c5dccb;
+  }}
+  [data-bs-theme="dark"] {{
+    --bs-body-bg: #0b1510; --bs-body-color: #e2f1e6; --bs-tertiary-bg: #0b1510;
+    --bs-secondary-color: #abc4b1; --bs-border-color: #294435;
+    --bs-primary: #48d78b; --bs-primary-rgb: 72,215,139;
+    --bs-link-color: #69e5a2; --bs-link-color-rgb: 105,229,162;
+    --bs-link-hover-color: #a2f3c3; --bs-link-hover-color-rgb: 162,243,195;
+    --panel-page-bg: #0b1510; --panel-glow: #123522;
+    --panel-surface: #122219; --panel-border: #294435; --panel-heading: #e1f7e8;
+    --panel-muted: #abc4b1; --panel-table-head: #1b3023; --panel-table-hover: #1b3426;
+    --panel-nav-start: #020b06; --panel-nav-end: #082719;
+    --panel-hero-start: #103d27; --panel-hero-end: #176740;
+    --panel-button: #42cc80; --panel-button-hover: #64e79b; --panel-button-text: #082113;
+    --panel-shadow: #00000055; --panel-input-border: #365440;
+    color-scheme: dark;
+  }}
+  body {{ background: radial-gradient(circle at 85% 0%, var(--panel-glow) 0, transparent 32%), var(--panel-page-bg) !important; min-height: 100vh; }}
+  .navbar {{ background: linear-gradient(105deg, var(--panel-nav-start), var(--panel-nav-end)) !important; box-shadow: 0 8px 24px var(--panel-shadow); }}
+  .navbar-brand {{ font-weight: 750; letter-spacing: -.03em; }}
+  .navbar .nav-link {{ border-radius: .7rem; padding: .45rem .8rem !important; margin: .1rem; color: #d5f5e0; }}
+  .navbar .nav-link:hover, .navbar .nav-link.active {{ color: #fff; background: #ffffff24; }}
+  .theme-toggle {{ color: #e9fff0; border: 1px solid #ffffff77; background: #ffffff12; white-space: nowrap; }}
+  .theme-toggle:hover {{ color: #fff; background: #ffffff2a; border-color: #fff; }}
+  .page-heading {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 0 1.35rem; }}
+  .page-heading h1 {{ font-size: 1.65rem; font-weight: 750; letter-spacing: -.035em; margin: 0; }}
+  .page-heading p {{ color: var(--panel-muted); margin: .25rem 0 0; }}
+  .card {{ background: var(--panel-surface); color: var(--bs-body-color); border: 1px solid var(--panel-border); border-radius: 1rem; box-shadow: 0 8px 25px var(--panel-shadow); overflow: hidden; }}
+  .card-header {{ background: var(--panel-surface); color: var(--panel-heading); font-weight: 700; border-bottom: 1px solid var(--panel-border); padding: 1rem 1.25rem; }}
+  .card-body {{ padding: 1.25rem; }}
+  .hero-card {{ background: linear-gradient(125deg, var(--panel-hero-start), var(--panel-hero-end)); color: #fff; border: 0; }}
+  .hero-card .note, .hero-card a {{ color: #dcffe8; }}
+  .hero-card code {{ color: #fff; background: #ffffff24; padding: .15rem .35rem; border-radius: .3rem; }}
+  .hero-card .btn {{ background: #e8ffef; border-color: #e8ffef; color: #075c33; }}
+  .auth-shell {{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: 980px; min-height: 530px; margin: clamp(1.5rem, 6vh, 5rem) auto; border: 1px solid var(--panel-border); border-radius: 1.25rem; overflow: hidden; box-shadow: 0 22px 60px var(--panel-shadow); }}
+  .auth-intro {{ display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: clamp(2rem, 4vw, 3.5rem); color: #fff; background: radial-gradient(circle at 10% 0%, #ffffff20, transparent 45%), linear-gradient(145deg, var(--panel-hero-start), var(--panel-hero-end)); }}
+  .auth-mark {{ display: inline-grid; place-items: center; width: 3.25rem; height: 3.25rem; border: 1px solid #ffffff66; border-radius: .8rem; background: #ffffff1c; color: #fff; font: 700 1.3rem var(--bs-font-monospace); }}
+  .auth-intro h1 {{ font-size: clamp(2rem, 3vw, 2.8rem); font-weight: 750; line-height: 1.13; letter-spacing: -.045em; margin: 0 0 1rem; }}
+  .auth-intro p {{ color: #dcffe8; max-width: 27rem; margin: 0; }}
+  .auth-intro .auth-caption {{ font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: #d5ffe4; }}
+  .auth-panel {{ display: flex; flex-direction: column; justify-content: center; padding: clamp(2rem, 4vw, 3.5rem); background: var(--panel-surface); }}
+  .auth-panel h2 {{ font-size: 1.8rem; font-weight: 750; letter-spacing: -.035em; color: var(--panel-heading); }}
+  .auth-panel .form-label {{ font-weight: 600; }}
+  .auth-panel .form-control {{ padding: .7rem .85rem; }}
+  .auth-panel .btn-primary {{ padding: .7rem 1rem; }}
+  .auth-panel .auth-note {{ line-height: 1.5; overflow-wrap: anywhere; }}
+  @media (max-width: 767.98px) {{ .auth-shell {{ grid-template-columns: 1fr; min-height: 0; margin-top: 1rem; }} .auth-intro {{ gap: 1rem; padding: 1.5rem; }} .auth-intro h1 {{ font-size: 1.6rem; margin-bottom: .5rem; }} .auth-panel {{ padding: 1.5rem; }} }}
+  .stat-card {{ border-left: 4px solid #24b669; }}
+  .stat-card.keys {{ border-left-color: #a7d757; }}
+  .stat-card .stat-value {{ font-size: 1.8rem; font-weight: 750; line-height: 1; }}
+  .table {{ --bs-table-bg: var(--panel-surface); --bs-table-color: var(--bs-body-color); --bs-table-border-color: var(--panel-border); margin-bottom: 0; }}
+  .table th {{ background: var(--panel-table-head); color: var(--panel-muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }}
+  .table td, .table th {{ border-color: var(--panel-border); padding: .7rem .75rem; }}
+  .table tbody tr:hover td {{ background: var(--panel-table-hover); }}
+  .btn {{ border-radius: .6rem; font-weight: 600; }}
+  .btn-primary {{ background: var(--panel-button); border-color: var(--panel-button); color: var(--panel-button-text); }}
+  .btn-primary:hover {{ background: var(--panel-button-hover); border-color: var(--panel-button-hover); color: var(--panel-button-text); }}
+  .btn-outline-primary {{ color: var(--bs-link-color); border-color: var(--bs-link-color); }}
+  .btn-outline-primary:hover, .btn-outline-primary.active {{ background: var(--panel-button); border-color: var(--panel-button); color: var(--panel-button-text); }}
+  .form-control, .form-select, fieldset {{ border-color: var(--panel-input-border) !important; border-radius: .55rem; }}
+  :is(a, button, input, select, textarea):focus-visible {{ outline: 3px solid #7be7a2 !important; outline-offset: 2px; }}
   form.add, div.add {{ display: grid; grid-template-columns: 220px 1fr; gap: 8px; align-items: center; max-width: 720px; }}
   form.add .form-check-input, form.add .btn {{ justify-self: start; margin: 0; }}
   @media (max-width: 575.98px) {{ form.add, div.add {{ grid-template-columns: 1fr; }} }}
   .note {{ color: var(--bs-secondary-color); font-size: .8125rem; }}
   .err {{ color: var(--bs-danger); }}
   .ok {{ color: var(--bs-success); }}
-  .warn {{ color: #a15c00; }}
+  .warn {{ color: #b57b00; }}
+  [data-bs-theme="dark"] .ok {{ color: #55e99a; }}
+  [data-bs-theme="dark"] .err {{ color: #ff7d87; }}
+  [data-bs-theme="dark"] .warn {{ color: #f4c45b; }}
   td form {{ display: inline; }}
   textarea.key {{ font-family: var(--bs-font-monospace); font-size: 12px; }}
   table.logs td {{ vertical-align: top; }}
@@ -98,12 +201,17 @@ PAGE_STYLE = f"""
 # Üst menü: (anahtar, adres, etiket)
 NAV_ITEMS = [
     ("servers", "/", N("Servers")),
-    ("ssh-keys", "/#ssh-keys", N("SSH Keys")),
+    ("server-form", "/servers/new", N("Add / Update Server")),
+    ("ssh-keys", "/ssh-keys", N("SSH Keys")),
     ("logs", "/logs", N("Audit Log")),
 ]
 
 def navbar(user: str | None, active: str = "") -> str:
     """Üst menü; giriş yapılmamışsa yalnızca başlık gösterilir."""
+    toggle = (f'<button type="button" id="theme-toggle" class="btn btn-sm theme-toggle me-2" '
+              f'data-light-label="{html.escape(t("Light mode"))}" '
+              f'data-dark-label="{html.escape(t("Dark mode"))}" '
+              f'aria-pressed="false">☾ {t("Dark mode")}</button>')
     menu = ""
     if user:
         links = "".join(
@@ -117,12 +225,13 @@ def navbar(user: str | None, active: str = "") -> str:
     </button>
     <div class="collapse navbar-collapse" id="topnav">
       <ul class="navbar-nav me-auto">{links}</ul>
+      {toggle}
       <span class="navbar-text me-3">{html.escape(user)}</span>
       <form method="post" action="/logout" class="d-inline">{csrf_field()}<button class="btn btn-sm btn-outline-light">{t('Log out')}</button></form>
     </div>"""
-    return f"""<nav class="navbar navbar-expand-md navbar-dark bg-dark mb-4">
+    return f"""<nav class="navbar navbar-expand-lg navbar-dark mb-4">
   <div class="container">
-    <a class="navbar-brand" href="/">Cockpit MCP Gateway</a>{menu}
+    <a class="navbar-brand" href="/">Cockpit MCP Gateway</a>{menu if user else toggle}
   </div>
 </nav>"""
 
@@ -135,14 +244,16 @@ def render_page(title: str, body: str, status_code: int = 200, user: str | None 
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{html.escape(title)} · Cockpit MCP Gateway</title>
+  {THEME_INIT_SCRIPT}
   {PAGE_STYLE}
 </head>
-<body class="bg-body-tertiary">
+<body>
 {navbar(user, active)}
 <main class="container pb-5">
 {body}
 </main>
 <script src="{BOOTSTRAP_CDN}/js/bootstrap.bundle.min.js" integrity="{BOOTSTRAP_JS_SRI}" crossorigin="anonymous"></script>
+{THEME_TOGGLE_SCRIPT}
 </body>
 </html>""", status_code=status_code)
 
@@ -216,17 +327,56 @@ def server_row(cfg: Dict[str, Any]) -> str:
         f"onsubmit=\"return confirm('{t('Delete {name}?', name=quoted)}')\">{csrf_field()}<button class='btn btn-sm btn-outline-danger'>{t('Delete')}</button></form></td></tr>"
     )
 
+ITEMS_PER_PAGE = 20
+
+
+def page_controls(path: str, page: int, total: int) -> str:
+    """Small, bounded navigation for the server and key tables."""
+    pages = max(1, (total + ITEMS_PER_PAGE - 1) // ITEMS_PER_PAGE)
+    if pages == 1:
+        return ""
+    page = min(max(page, 1), pages)
+    links = []
+    for number in range(max(1, page - 2), min(pages, page + 2) + 1):
+        active = " active" if number == page else ""
+        current = ' aria-current="page"' if number == page else ""
+        links.append(f'<a class="btn btn-sm btn-outline-primary{active}"{current} href="{path}?page={number}">{number}</a>')
+    return (f'<nav class="d-flex align-items-center gap-2 mt-3" aria-label="{t("Pages")}">'
+            + (f'<a class="btn btn-sm btn-outline-secondary" href="{path}?page={page - 1}">{t("Previous")}</a>' if page > 1 else "")
+            + "".join(links)
+            + (f'<a class="btn btn-sm btn-outline-secondary" href="{path}?page={page + 1}">{t("Next")}</a>' if page < pages else "")
+            + f'<span class="note ms-2">{t("Page {page} of {pages}", page=page, pages=pages)}</span></nav>')
+
+
 @router.get("/", response_class=HTMLResponse)
-async def index(request: Request, error: str = "", info: str = ""):
+async def index(request: Request, error: str = "", info: str = "", page: int = 1):
+    return await dashboard_page(request, "servers", error, info, page)
+
+
+@router.get("/servers/new", response_class=HTMLResponse)
+async def server_form_page(request: Request, error: str = "", info: str = ""):
+    return await dashboard_page(request, "server-form", error, info)
+
+
+@router.get("/ssh-keys", response_class=HTMLResponse)
+async def ssh_keys_page(request: Request, page: int = 1, error: str = "", info: str = ""):
+    return await dashboard_page(request, "ssh-keys", error, info, page)
+
+
+async def dashboard_page(request: Request, view: str, error: str = "", info: str = "", page: int = 1):
     username = current_user(request)
     if not username:
         return RedirectResponse(url="/login", status_code=303)
 
     servers = storage.load_servers()
-    rows = "".join(server_row(cfg) for cfg in servers.values()) or f"<tr><td colspan='7'>{t('No servers defined yet.')}</td></tr>"
+    server_items = list(servers.values())
+    key_items = list(storage.load_shared_keys().values())
+    item_count = len(server_items) if view == "servers" else len(key_items)
+    page = min(max(page, 1), max(1, (item_count + ITEMS_PER_PAGE - 1) // ITEMS_PER_PAGE))
+    rows = "".join(server_row(cfg) for cfg in server_items[(page - 1) * ITEMS_PER_PAGE:page * ITEMS_PER_PAGE]) or f"<tr><td colspan='7'>{t('No servers defined yet.')}</td></tr>"
     error_html = f"<div class='alert alert-danger'>{html.escape(error)}</div>" if error else ""
     info_html = f"<div class='alert alert-success'>{html.escape(info)}</div>" if info else ""
-    key_rows = "".join(shared_key_row(k) for k in storage.load_shared_keys().values()) or \
+    key_rows = "".join(shared_key_row(k) for k in key_items[(page - 1) * ITEMS_PER_PAGE:page * ITEMS_PER_PAGE]) or \
         f"<tr><td colspan='4'>{t('No shared keys yet.')}</td></tr>"
     add_note = t(
         "Saving with an existing name updates that server. If the password field is left empty, the current password is kept. "
@@ -244,22 +394,31 @@ async def index(request: Request, error: str = "", info: str = ""):
         "To use one, add the public part of the key to <code>~/.ssh/authorized_keys</code> on the servers. "
         "Private keys are stored encrypted in <code>data/ssh_keys.json</code> and are not shown in the panel.")
 
-    return render_page(t("Servers"), f"""
-        {info_html}{error_html}
-        <div class="card mb-4"><div class="card-body">
+    overview = f"""
+        <div class="page-heading"><div><h1>{t("Servers")}</h1><p>{t("Manage your gateway connections")}</p></div>
+          <a class="btn btn-primary" href="/servers/new">{t("Add / Update Server")}</a></div>
+        <div class="card hero-card mb-4"><div class="card-body">
           <h2 class="h5">{t("Welcome, {user}!", user=html.escape(username))}</h2>
           <p>{t("MCP Gateway is active. MCP endpoint:")} <code>{html.escape(settings.PUBLIC_URL)}/mcp</code><br>
           <span class="note">{t("For clients that only support the deprecated HTTP+SSE transport:")} <code>{html.escape(settings.PUBLIC_URL)}/sse</code></span></p>
-          {public_ip_html(await connections.public_ips(), await connections.public_ips(proxy=settings.OUTBOUND_PROXY) if settings.OUTBOUND_PROXY else None)}
+          {public_ip_html(await connections.public_ips(), await connections.public_ips(proxy=settings.OUTBOUND_PROXY) if settings.OUTBOUND_PROXY else None) if view == "servers" else ""}
         </div></div>
-
+        <div class="row g-3 mb-4"><div class="col-sm-6"><div class="card stat-card h-100"><div class="card-body">
+          <div class="note">{t("Registered Servers")}</div><div class="stat-value">{len(server_items)}</div></div></div></div>
+          <div class="col-sm-6"><div class="card stat-card keys h-100"><div class="card-body">
+          <div class="note">{t("Shared SSH Keys")}</div><div class="stat-value">{len(key_items)}</div>
+          <a href="/ssh-keys">{t("Manage keys")}</a></div></div></div></div>
+    """
+    server_list = f"""
         <div class="card mb-4"><div class="card-header">{t("Registered Servers")}</div><div class="card-body">
         <div class="table-responsive"><table class="table table-sm table-bordered table-hover align-middle bg-body mb-0">
           <tr><th>{t("Name")}</th><th>{t("Distribution")}</th><th>{t("Version")}</th><th>Cockpit</th><th>{t("SSH (fallback)")}</th><th>{t("Connection status")}</th><th></th></tr>
           {rows}
-        </table></div>
+        </table></div>{page_controls("/", page, len(server_items))}
         </div></div>
-
+    """
+    server_form = f"""
+        <div class="page-heading"><div><h1>{t("Add / Update Server")}</h1><p>{t("Configure a Cockpit or SSH connection")}</p></div></div>
         <div class="card mb-4"><div class="card-header">{t("Add / Update Server")}</div><div class="card-body">
         <p class="note">{add_note}</p>
         <form class="add" method="post" action="/servers">
@@ -295,13 +454,15 @@ async def index(request: Request, error: str = "", info: str = ""):
           <span></span><button type="submit" class="btn btn-primary">{t("Save")}</button>
         </form>
         </div></div>
-
+    """
+    keys_section = f"""
+        <div class="page-heading"><div><h1>{t("Shared SSH Keys")}</h1><p>{t("Manage keys used by the SSH fallback")}</p></div></div>
         <div class="card mb-4" id="ssh-keys"><div class="card-header">{t("Shared SSH Keys")}</div><div class="card-body">
         <p class="note">{keys_note}</p>
         <div class="table-responsive"><table class="table table-sm table-bordered table-hover align-middle bg-body">
           <tr><th>{t("Name")}</th><th>{t("Type / fingerprint")}</th><th>{t("Public key (authorized_keys line)")}</th><th></th></tr>
           {key_rows}
-        </table></div>
+        </table></div>{page_controls("/ssh-keys", page, len(key_items))}
         <form class="add" method="post" action="/ssh-keys">
           {csrf_field()}
           <label>{t("Key name *")}</label><input class="form-control form-control-sm" name="name" required placeholder="{t("shared-key")}">
@@ -316,13 +477,16 @@ async def index(request: Request, error: str = "", info: str = ""):
           <span></span><button type="submit" class="btn btn-outline-primary">{t("Generate Ed25519 key")}</button>
         </form>
         </div></div>
-    """, user=username, active="servers")
+    """
+    content = {"servers": overview + server_list, "server-form": server_form, "ssh-keys": keys_section}[view]
+    title = {"servers": t("Servers"), "server-form": t("Add / Update Server"), "ssh-keys": t("SSH Keys")}[view]
+    return render_page(title, info_html + error_html + content, user=username, active=view)
 
-def _redirect_error(message: str) -> RedirectResponse:
-    return RedirectResponse(url="/?" + urlencode({"error": message}), status_code=303)
+def _redirect_error(message: str, path: str = "/") -> RedirectResponse:
+    return RedirectResponse(url=path + "?" + urlencode({"error": message}), status_code=303)
 
-def _redirect_info(message: str) -> RedirectResponse:
-    return RedirectResponse(url="/?" + urlencode({"info": message}), status_code=303)
+def _redirect_info(message: str, path: str = "/") -> RedirectResponse:
+    return RedirectResponse(url=path + "?" + urlencode({"info": message}), status_code=303)
 
 @router.post("/servers")
 async def save_server(request: Request):
@@ -333,18 +497,18 @@ async def save_server(request: Request):
 
     name, host = field("name"), field("host")
     if not SERVER_NAME_RE.match(name):
-        return _redirect_error(t("The server name may only contain letters, digits, dots, underscores and hyphens."))
+        return _redirect_error(t("The server name may only contain letters, digits, dots, underscores and hyphens."), "/servers/new")
     if not HOST_RE.match(host):
-        return _redirect_error(t("Invalid host."))
+        return _redirect_error(t("Invalid host."), "/servers/new")
     try:
         port = int(field("port") or 22)
         if not 1 <= port <= 65535:
             raise ValueError
     except ValueError:
-        return _redirect_error(t("Invalid SSH port."))
+        return _redirect_error(t("Invalid SSH port."), "/servers/new")
     cockpit_url_value = field("cockpit_url")
     if cockpit_url_value and not re.match(r"^https?://[^\s/]+(:\d+)?/?$", cockpit_url_value):
-        return _redirect_error(t("The Cockpit address must look like https://host:9090."))
+        return _redirect_error(t("The Cockpit address must look like https://host:9090."), "/servers/new")
 
     servers = storage.load_servers()
     existing = servers.get(name, {})
@@ -369,7 +533,7 @@ async def save_server(request: Request):
         try:
             outbound_proxy.parse_proxy(proxy_value)
         except ValueError as e:
-            return _redirect_error(t("Invalid proxy: {error}", error=e))
+            return _redirect_error(t("Invalid proxy: {error}", error=e), "/servers/new")
         cfg["proxy"] = storage.encrypt_secret(proxy_value)
 
     if cfg.get("cockpit_user"):
@@ -379,7 +543,7 @@ async def save_server(request: Request):
         elif existing.get("cockpit_password"):
             cfg["cockpit_password"] = existing["cockpit_password"]
         else:
-            return _redirect_error(t("A password is required for the Cockpit user."))
+            return _redirect_error(t("A password is required for the Cockpit user."), "/servers/new")
 
     if form.get("skip_check"):
         # Bilgiler test edilmedi: eski (başka ayarlara ait olabilecek) durum gösterilmesin
@@ -392,7 +556,7 @@ async def save_server(request: Request):
     audit_web(request, "server_save", "ok" if check["ok"] else "error", server=name, args=connections.public_server(cfg),
               via=check.get("via"), result=check["message"])
     if not check["ok"]:
-        return _redirect_error(t("'{name}' was not saved, could not connect: {message}", name=name, message=check["message"]))
+        return _redirect_error(t("'{name}' was not saved, could not connect: {message}", name=name, message=check["message"]), "/servers/new")
     cfg["last_check"] = check
     if distro := await connections.detect_server_distro(cfg):
         cfg["distro"] = distro
@@ -482,20 +646,20 @@ async def add_shared_key(request: Request):
     form = await request.form()
     name = _key_name(form)
     if not name:
-        return _redirect_error(t("The key name may only contain letters, digits, dots, underscores and hyphens."))
+        return _redirect_error(t("The key name may only contain letters, digits, dots, underscores and hyphens."), "/ssh-keys")
     keys = storage.load_shared_keys()
     if name in keys:
         # Eski açık anahtar sunuculara dağıtılmış olabilir; yanlışlıkla üzerine yazılmasın
-        return _redirect_error(t("A key named '{name}' already exists. Delete it first to replace it.", name=name))
+        return _redirect_error(t("A key named '{name}' already exists. Delete it first to replace it.", name=name), "/ssh-keys")
     try:
         entry = storage.import_shared_key(name, form.get("private_key") or "", form.get("passphrase") or "")
     except ValueError as e:
         audit_web(request, "ssh_key_add", "error", args={"name": name}, result=str(e))
-        return _redirect_error(t("Key not added: {error}", error=e))
+        return _redirect_error(t("Key not added: {error}", error=e), "/ssh-keys")
     keys[name] = entry
     storage.save_shared_keys(keys)
     audit_web(request, "ssh_key_add", args={"name": name, "fingerprint": entry["fingerprint"]})
-    return _redirect_info(t("Key '{name}' added ({fingerprint}).", name=name, fingerprint=entry["fingerprint"]))
+    return _redirect_info(t("Key '{name}' added ({fingerprint}).", name=name, fingerprint=entry["fingerprint"]), "/ssh-keys")
 
 @router.post("/ssh-keys/generate")
 async def generate_shared_key(request: Request):
@@ -504,15 +668,15 @@ async def generate_shared_key(request: Request):
     form = await request.form()
     name = _key_name(form)
     if not name:
-        return _redirect_error(t("The key name may only contain letters, digits, dots, underscores and hyphens."))
+        return _redirect_error(t("The key name may only contain letters, digits, dots, underscores and hyphens."), "/ssh-keys")
     keys = storage.load_shared_keys()
     if name in keys:
-        return _redirect_error(t("A key named '{name}' already exists.", name=name))
+        return _redirect_error(t("A key named '{name}' already exists.", name=name), "/ssh-keys")
     key = asyncssh.generate_private_key("ssh-ed25519", comment=f"cockpit-mcp-gateway:{name}")
     keys[name] = storage.shared_key_entry(name, key)
     storage.save_shared_keys(keys)
     audit_web(request, "ssh_key_generate", args={"name": name, "fingerprint": keys[name]["fingerprint"]})
-    return _redirect_info(t("Key '{name}' generated. Add the public key to the authorized_keys file on the servers.", name=name))
+    return _redirect_info(t("Key '{name}' generated. Add the public key to the authorized_keys file on the servers.", name=name), "/ssh-keys")
 
 @router.post("/ssh-keys/{name}/delete")
 async def delete_shared_key(name: str, request: Request):
@@ -523,10 +687,10 @@ async def delete_shared_key(name: str, request: Request):
     storage.save_shared_keys(keys)
     audit_web(request, "ssh_key_delete", "ok" if removed else "error",
               args={"name": name, "fingerprint": (removed or {}).get("fingerprint")})
-    return _redirect_info(t("Key '{name}' deleted.", name=name))
+    return _redirect_info(t("Key '{name}' deleted.", name=name), "/ssh-keys")
 
 # --- İşlem kayıtları ---
-LOGS_PER_PAGE = 100
+LOGS_PER_PAGE = 25
 LOG_STATUS = {"ok": ("✓", "ok"), "error": (N("✗ error"), "err"), "preview": (N("awaiting confirmation"), "warn")}
 
 def log_row(entry: Dict[str, Any]) -> str:
@@ -587,8 +751,8 @@ async def logs_page(request: Request, q: str = "", source: str = "", status: str
         "Entries are kept in <code>{file}</code>; passwords and keys are not recorded.",
         file=html.escape(audit_log.LOG_FILE))
     return render_page(t("Audit log"), f"""
-        <h2 class="h4">{t("Audit log")}</h2>
-        <p class="note">{logs_note}</p>
+        <div class="page-heading"><div><h1>{t("Audit log")}</h1><p>{logs_note}<br>{t("New entries use the {timezone} time zone.", timezone=html.escape(settings.TIMEZONE_NAME))}</p></div></div>
+        <div class="card"><div class="card-body">
         <form class="row g-2 align-items-center mb-3" method="get" action="/logs">
           <div class="col-md"><input class="form-control form-control-sm" name="q" value="{html.escape(q)}" placeholder="{t("Search (command, tool, output…)")}"></div>
           <div class="col-6 col-md-2"><input class="form-control form-control-sm" name="user" value="{html.escape(user)}" placeholder="{t("User")}"></div>
@@ -602,7 +766,8 @@ async def logs_page(request: Request, q: str = "", source: str = "", status: str
           <tr><th>{t("Time")}</th><th>{t("User")}</th><th>{t("Source")}</th><th>{t("Action")}</th><th>{t("Server")}</th><th>{t("Status")}</th><th>{t("Details")}</th></tr>
           {rows}
         </table></div>
-        <p>{nav}</p>
+        <nav aria-label="{t("Pages")}" class="d-flex align-items-center gap-2 mt-3">{nav}</nav>
+        </div></div>
     """, user=username, active="logs")
 
 def login_page(action: str, title: str, error: str = "", note: str = "", hidden: Dict[str, str] | None = None,
@@ -611,24 +776,34 @@ def login_page(action: str, title: str, error: str = "", note: str = "", hidden:
         f"<input type='hidden' name='{html.escape(k)}' value='{html.escape(v)}'>" for k, v in (hidden or {}).items()
     )
     token_field = (
-        f'<div class="mb-3"><label class="form-label">{t("Gateway password")}</label>'
-        '<input class="form-control" name="token" type="password" autocomplete="off" required></div>'
+        f'<div class="mb-3"><label class="form-label" for="gateway-token">{t("Gateway password")}</label>'
+        '<input id="gateway-token" class="form-control" name="token" type="password" autocomplete="off" required></div>'
     ) if ask_token else ""
+    heading = t("Sign in") if action == "/login" else title
     return render_page(title, f"""
-        <div class="card mx-auto shadow-sm" style="max-width: 420px"><div class="card-body">
-        <h2 class="h5 mb-3">{html.escape(title)}</h2>
-        <p class="note">{note}{t("Log in with your Cockpit username and password ({url}).", url=html.escape(settings.COCKPIT_AUTH_URL))}</p>
-        {f"<div class='alert alert-danger py-2'>{html.escape(error)}</div>" if error else ""}
-        <form method="post" action="{html.escape(action)}">
-          {hidden_inputs}
-          <div class="mb-3"><label class="form-label">{t("Username")}</label>
-            <input class="form-control" name="username" autocomplete="username" required autofocus></div>
-          <div class="mb-3"><label class="form-label">{t("Cockpit password")}</label>
-            <input class="form-control" name="password" type="password" autocomplete="current-password" required></div>
-          {token_field}
-          <button type="submit" class="btn btn-primary w-100">{t("Log in")}</button>
-        </form>
-        </div></div>
+        <section class="auth-shell" aria-label="{html.escape(title)}">
+          <div class="auth-intro">
+            <div><span class="auth-mark" aria-hidden="true">&gt;_</span></div>
+            <div><p class="auth-caption mb-3">Cockpit MCP Gateway</p>
+              <h1>{t("Your servers, one gateway.")}</h1>
+              <p>{t("Manage your servers and SSH keys from one secure place.")}</p></div>
+            <p class="auth-caption mb-0">{t("Secure gateway access")}</p>
+          </div>
+          <div class="auth-panel">
+            <h2 class="mb-2">{html.escape(heading)}</h2>
+            <p class="note auth-note mb-4">{note}{t("Log in with your Cockpit username and password ({url}).", url=html.escape(settings.COCKPIT_AUTH_URL))}</p>
+            {f"<div class='alert alert-danger py-2' role='alert'>{html.escape(error)}</div>" if error else ""}
+            <form method="post" action="{html.escape(action)}">
+              {hidden_inputs}
+              <div class="mb-3"><label class="form-label" for="username">{t("Username")}</label>
+                <input id="username" class="form-control" name="username" autocomplete="username" required autofocus></div>
+              <div class="mb-3"><label class="form-label" for="password">{t("Cockpit password")}</label>
+                <input id="password" class="form-control" name="password" type="password" autocomplete="current-password" required></div>
+              {token_field}
+              <button type="submit" class="btn btn-primary w-100">{t("Log in")}</button>
+            </form>
+          </div>
+        </section>
     """, status_code)
 
 def form_text(form, key: str) -> str:

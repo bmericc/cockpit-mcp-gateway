@@ -108,6 +108,7 @@ All settings live in `.env`. The gateway needs **no third-party API keys**: logi
 | --- | --- | --- |
 | `ALLOWED_USERS` | **yes** | Cockpit users allowed into the gateway, comma separated. The gateway does not start if it is empty. |
 | `PUBLIC_URL` | **yes** | The HTTPS address the gateway is reached at, e.g. `https://mcp.example.com`. OAuth redirects and the addresses shown in the panel use it. |
+| `TIMEZONE` | no | IANA time zone for new panel timestamps, e.g. `Europe/Istanbul`. Default `UTC`. Restart the container after changing it. |
 | `COCKPIT_AUTH_URL` | no | The Cockpit that checks logins. Default `https://host.docker.internal:9090`: the Cockpit of the machine running the gateway. |
 | `COCKPIT_AUTH_VERIFY_TLS` | no | `true` to verify that Cockpit's certificate. Default `false` (Cockpit uses a self-signed certificate). |
 | `SECRET_KEY` | no | Signs sessions and encrypts the stored Cockpit passwords and SSH keys. If empty, one is generated once and kept in `data/.secret_key`. **Never change it afterwards**: stored passwords could no longer be decrypted. |

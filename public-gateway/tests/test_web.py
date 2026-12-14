@@ -148,3 +148,43 @@ def test_delete_server(admin_client):
     resp = admin_client.post("/servers/prod/delete", follow_redirects=False)
     assert resp.status_code == 303
     assert storage.load_servers() == {}
+
+
+def test_panel_sections_have_separate_pages(admin_client):
+    servers = admin_client.get("/").text
+    assert 'href="/servers/new"' in servers
+    assert 'href="/ssh-keys"' in servers
+    assert 'action="/servers"' not in servers
+    assert 'action="/ssh-keys"' not in servers
+
+    form = admin_client.get("/servers/new").text
+    assert 'action="/servers"' in form
+    assert 'action="/ssh-keys"' not in form
+
+    keys = admin_client.get("/ssh-keys").text
+    assert 'action="/ssh-keys"' in keys
+    assert 'action="/servers"' not in keys
+
+
+def test_theme_toggle_is_available_on_panel_and_login(admin_client):
+    panel = admin_client.get("/", headers={"Accept-Language": "tr"}).text
+    assert 'id="theme-toggle"' in panel
+    assert 'data-light-label="Açık mod"' in panel
+    assert 'data-dark-label="Koyu mod"' in panel
+    assert 'prefers-color-scheme: dark' in panel
+    assert "localStorage.setItem('cockpit-theme', next)" in panel
+
+    login = TestClient(main.app).get("/login").text
+    assert 'id="theme-toggle"' in login
+    assert 'class="auth-shell"' in login
+    assert 'for="username"' in login
+    assert 'for="password"' in login
+
+
+def test_server_list_is_paginated(admin_client, servers_file):
+    servers_file({f"server-{i:02}": {"name": f"server-{i:02}", "host": "example.test"} for i in range(25)})
+    first = admin_client.get("/").text
+    second = admin_client.get("/?page=2").text
+    assert "server-00" in first and "server-24" not in first
+    assert "server-24" in second and "server-00" not in second
+    assert 'href="/?page=2"' in first

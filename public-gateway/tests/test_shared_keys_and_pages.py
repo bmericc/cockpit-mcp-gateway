@@ -33,7 +33,7 @@ def test_generate_key(client, shared_keys_file):
     entry = storage.load_shared_keys()["ortak"]
     assert entry["type"] == "ssh-ed25519"
     assert entry["public"].startswith("ssh-ed25519 ")
-    page = client.get("/").text
+    page = client.get("/ssh-keys").text
     assert entry["public"] in page
     assert entry["fingerprint"] in page
     # Özel anahtar ne sayfada ne dosyada açık hâliyle durur

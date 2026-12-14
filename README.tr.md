@@ -63,6 +63,7 @@ sudo ufw allow from GATEWAY_IP to any port 9090 proto tcp
 | `SECRET_KEY` | Oturum çerezlerini imzalar, Cockpit şifrelerini şifreler. Boş ya da örnek değerse bir kez rastgele üretilip `data/.secret_key` dosyasında saklanır. **Değiştirilirse kayıtlı Cockpit şifreleri çözülemez.** |
 | `PORT` | Dinlenecek port (varsayılan `7435`) |
 | `PUBLIC_URL` | Gateway'in dışarıdan erişilen adresi, örn. `https://mcp.ornek.com`. OAuth yönlendirmeleri bunu kullanır. |
+| `TIMEZONE` | Yeni işlem kayıtları, sunucu kontrolleri ve SSH anahtarı oluşturma zamanları için IANA saat dilimi; örn. `Europe/Istanbul`. Varsayılan `UTC`'dir; yeni zaman damgaları UTC farkını içerir. Eski kayıtlar değiştirilmez. |
 | `COCKPIT_AUTH_URL` | Girişleri doğrulayacak Cockpit. Varsayılan `https://host.docker.internal:9090` (gateway'in çalıştığı host makine). |
 | `COCKPIT_AUTH_VERIFY_TLS` | Bu Cockpit'in sertifikası doğrulansın mı (varsayılan `false`) |
 | `ALLOWED_USERS` | Gateway'e girebilecek Cockpit kullanıcıları (virgülle). **Zorunludur: boşsa gateway başlamaz.** |

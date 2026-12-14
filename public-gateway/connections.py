@@ -18,6 +18,7 @@ import fleet_tools
 import outbound_proxy
 import settings
 import storage
+import timestamps
 from i18n import N, t
 
 def public_server(cfg: Dict[str, Any]) -> Dict[str, Any]:
@@ -430,7 +431,7 @@ async def check_server(cfg: Dict[str, Any]) -> Dict[str, Any]:
     MCP araçlarıyla aynı sıra izlenir: Cockpit (doğrudan), SSH tüneli içinden Cockpit, düz SSH.
     Yalnızca düz SSH ile bağlanılabiliyorsa sonuç başarılı ama "warning" işaretlidir.
     """
-    checked_at = time.strftime("%Y-%m-%d %H:%M:%S")
+    checked_at = timestamps.now()
 
     async def spawn_true(session) -> str | None:
         result = await session.spawn(["true"], timeout=CHECK_TIMEOUT)

@@ -1,11 +1,19 @@
 """Ortam değişkenlerinden okunan ayarlar ve dosya yolları."""
 import hashlib
 import os
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import security
 
 with open(os.path.join(os.path.dirname(__file__), "VERSION"), encoding="utf-8") as _f:
     VERSION = _f.read().strip()
+
+# Panelde ve kalıcı kayıtlarda kullanılan IANA saat dilimi. Süre hesapları epoch zamanını kullanır.
+TIMEZONE_NAME = os.getenv("TIMEZONE", "UTC").strip() or "UTC"
+try:
+    TIMEZONE = ZoneInfo(TIMEZONE_NAME)
+except ZoneInfoNotFoundError as exc:
+    raise ValueError(f"Invalid TIMEZONE: {TIMEZONE_NAME}. Use an IANA name such as Europe/Istanbul.") from exc
 
 # Boş ya da örnek değerse data/ altında rastgele üretilip kalıcı olarak saklanır
 SECRET_KEY = security.load_or_create_secret("SECRET_KEY", "data/.secret_key")

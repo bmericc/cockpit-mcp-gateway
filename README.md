@@ -63,6 +63,7 @@ sudo ufw allow from GATEWAY_IP to any port 9090 proto tcp
 | `SECRET_KEY` | Signs session cookies and encrypts Cockpit passwords. If empty or a sample value, a random one is generated once and kept in `data/.secret_key`. **If it changes, stored Cockpit passwords can no longer be decrypted.** |
 | `PORT` | Port to listen on (default `7435`) |
 | `PUBLIC_URL` | The address the gateway is reached at from outside, e.g. `https://mcp.example.com`. OAuth redirects use it. |
+| `TIMEZONE` | IANA time zone for new audit entries, server checks and SSH key creation times, e.g. `Europe/Istanbul`. Default `UTC`; new timestamps include the UTC offset. Existing timestamps are left as stored. |
 | `COCKPIT_AUTH_URL` | The Cockpit that verifies logins. Default `https://host.docker.internal:9090` (the host machine the gateway runs on). |
 | `COCKPIT_AUTH_VERIFY_TLS` | Whether to verify this Cockpit's certificate (default `false`) |
 | `ALLOWED_USERS` | Cockpit users allowed into the gateway (comma separated). **Required: the gateway does not start if it is empty.** |
