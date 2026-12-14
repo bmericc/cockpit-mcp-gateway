@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-14
+
+### Added
+
+- Separate panel pages for registered servers, server configuration, shared SSH keys and audit logs, with pagination for long lists.
+- Light and dark green themes with a saved theme preference, including the login and OAuth screens.
+- Configurable `TIMEZONE` for new audit entries, server checks and SSH key creation timestamps; new timestamps include their UTC offset.
+
+### Changed
+
+- Refreshed the English and Turkish login screenshots and added panel previews.
+
 ## [1.0.3] - 2026-12-09
 
 ### Changed
@@ -51,7 +63,8 @@ First versioned release.
 - English interface with Turkish chosen from `Accept-Language`.
 - Docker images for `linux/amd64`, `linux/arm64` and `linux/arm/v7` on GHCR and Docker Hub.
 
-[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.0...v1.0.1
