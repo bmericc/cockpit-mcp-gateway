@@ -2,7 +2,7 @@ anyio==4.16.0
 asyncssh==2.24.2
 # asyncssh needs bcrypt to open passphrase-protected OpenSSH keys
 bcrypt==5.1.0
-cryptography==51.0.0
+cryptography==51.0.1
 fastapi==0.165.0
 httpx==0.29.0
 itsdangerous==2.2.0
