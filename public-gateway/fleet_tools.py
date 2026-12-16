@@ -717,7 +717,7 @@ TOOLS: list[ToolSpec] = [
     ),
     ToolSpec(
         "service_status",
-        "Returns the active/enabled state of a systemd service and its latest log lines.",
+        "Returns Windows service state and startup type, or systemd status and recent logs.",
         {"service": {"type": "string", "description": "Service name (e.g. nginx, httpd.service)"}},
         service_status, required=["service"],
     ),
@@ -781,7 +781,7 @@ TOOLS: list[ToolSpec] = [
     ),
     ToolSpec(
         "service_action",
-        "Starts, stops, restarts, reloads, enables or disables a systemd service.",
+        "Starts, stops, restarts, enables or disables a Windows or systemd service. Reload requires systemd.",
         {
             "service": {"type": "string", "description": "Service name"},
             "action": {"type": "string", "enum": SERVICE_ACTIONS},

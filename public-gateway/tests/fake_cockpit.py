@@ -7,7 +7,6 @@ Mesaj biçimleri, gerçek cockpit-ws 362 ile yapılan denemelerde görülen davr
 - bulunamayan komut: close{problem: not-found}
 - superuser: require ve kullanıcının sudo yetkisi yoksa close{problem: terminated}
 """
-import asyncio
 import base64
 import json
 import socket
@@ -28,6 +27,7 @@ COOKIE = "fake-session"
 class FakeCockpit:
     def __init__(self):
         self.logins = []
+        self.windows = False
         self.opened = []  # gelen "open" mesajları
         self.session_user = None
         self.app = Starlette(routes=[
@@ -80,6 +80,21 @@ class FakeCockpit:
             await control(command="close", problem="terminated", message="Peer exited with status 1")
             return
         cmd = argv[0]
+        if cmd == "whoami" and self.windows:
+            await ws.send_bytes(f"{ch}\nHOST\\{user}\r\n".encode())
+            await control(command="close", **{"exit-status": 0})
+            return
+        if cmd == "powershell.exe":
+            script = base64.b64decode(argv[-1]).decode("utf-16le")
+            if self.windows and "OSVersion.Platform" in script:
+                await ws.send_bytes(f"{ch}\nWin32NT\r\n".encode())
+                await control(command="close", **{"exit-status": 0})
+                return
+            await control(command="ready")
+            await ws.send_bytes(f'{ch}\n{{"hostname":"İstanbul"}}\r\n'.encode())
+            await control(command="done")
+            await control(command="close", **{"exit-status": 0, "message": ""})
+            return
         if cmd == "missing":
             await control(command="close", problem="not-found")
             return

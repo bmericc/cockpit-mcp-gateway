@@ -15,6 +15,7 @@ import httpx
 import audit_log
 import cockpit_client
 import fleet_tools
+import windows_tools
 import outbound_proxy
 import settings
 import storage
@@ -211,7 +212,7 @@ DISTRO_FIELDS = ("version", "firewall", "selinux", "apparmor")
 def needs_distro(cfg: Dict[str, Any]) -> bool:
     """Dağıtım bilgisi hiç yoksa ya da alanları eksikse (eski biçim) True."""
     distro = cfg.get("distro") or {}
-    return any(field not in distro for field in DISTRO_FIELDS)
+    return cfg.get("platform") != "windows" and any(field not in distro for field in DISTRO_FIELDS)
 
 def remember_distro(server_name: str, distro: Dict[str, Any]) -> None:
     servers = storage.load_servers()
@@ -236,7 +237,10 @@ async def refresh_distro(server_name: str, cfg: Dict[str, Any], run: fleet_tools
 async def connect_server(server_name: str, cfg: Dict[str, Any]):
     """open_runner + her bağlantıda dağıtım kontrolü. (runner, bağlantı bilgisi, dağıtım) döner."""
     async with open_runner(cfg) as (run, info):
-        yield run, info, await refresh_distro(server_name, cfg, run)
+        if cfg.get("platform") == "windows":
+            yield run, info, {"id": "windows", "name": "Windows"}
+        else:
+            yield run, info, await refresh_distro(server_name, cfg, run)
 
 def make_runner(user: str, conn) -> fleet_tools.Runner:
     async def run(argv, privileged: bool = False, timeout: int = fleet_tools.DEFAULT_TIMEOUT):
@@ -256,10 +260,10 @@ def make_runner(user: str, conn) -> fleet_tools.Runner:
         return fleet_tools.CommandResult(user, result.exit_status, result.stdout or "", result.stderr or "", "ssh")
     return _recorded(run)
 
-def make_cockpit_runner(session: cockpit_client.CockpitSession) -> fleet_tools.Runner:
+def make_cockpit_runner(session: cockpit_client.CockpitSession, windows: bool = False) -> fleet_tools.Runner:
     async def run(argv, privileged: bool = False, timeout: int = fleet_tools.DEFAULT_TIMEOUT):
         if isinstance(argv, str):
-            argv = ["sh", "-c", argv]
+            argv = windows_tools.powershell(argv) if windows else ["sh", "-c", argv]
         return await session.spawn(argv, superuser=privileged, timeout=timeout)
     return _recorded(run)
 
@@ -348,10 +352,13 @@ async def open_runner(cfg: Dict[str, Any]):
                 cockpit_error = str(e)
             if session is not None:
                 try:
-                    yield make_cockpit_runner(session), {"via": "cockpit", "user": cfg["cockpit_user"]}
+                    yield make_cockpit_runner(session, cfg.get("platform") == "windows"), {"via": "cockpit", "user": cfg["cockpit_user"]}
                 finally:
                     await session.close()
                 return
+
+    if cfg.get("platform") == "windows":
+        raise cockpit_client.CockpitError(cockpit_error or t("Windows requires a Cockpit login."))
 
     try:
         async with ssh_session(cfg) as (user, conn), AsyncExitStack() as stack:
@@ -433,8 +440,20 @@ async def check_server(cfg: Dict[str, Any]) -> Dict[str, Any]:
     """
     checked_at = timestamps.now()
 
-    async def spawn_true(session) -> str | None:
-        result = await session.spawn(["true"], timeout=CHECK_TIMEOUT)
+    async def probe_cockpit(session, *, direct=False) -> str | None:
+        if cfg.get("platform") == "windows":
+            result = await session.spawn(windows_tools.powershell("exit 0"), timeout=CHECK_TIMEOUT)
+        else:
+            result = await session.spawn(["whoami"], timeout=CHECK_TIMEOUT)
+            # Windows whoami returns DOMAIN\user. Verify before changing legacy records:
+            # domain-qualified account names are also possible on Linux.
+            if direct and result.exit_status == 0 and "\\" in result.stdout:
+                platform = await session.spawn(
+                    windows_tools.powershell("[Environment]::OSVersion.Platform.ToString()"),
+                    timeout=CHECK_TIMEOUT,
+                )
+                if platform.exit_status == 0 and platform.stdout.strip() == "Win32NT":
+                    cfg["platform"] = "windows"
         if result.exit_status != 0:
             return t("Could not run a command through Cockpit: {reason}", reason=result.stderr.strip() or result.exit_status)
         return None
@@ -447,10 +466,10 @@ async def check_server(cfg: Dict[str, Any]) -> Dict[str, Any]:
                 if password is not None:
                     try:
                         async with cockpit_over_ssh(cfg, conn, password, CHECK_TIMEOUT) as session:
-                            tunnel_error = await spawn_true(session)
+                            tunnel_error = await probe_cockpit(session)
                     except Exception as e:
                         tunnel_error = str(e) or type(e).__name__
-                result = await make_runner(user, conn)("true", timeout=CHECK_TIMEOUT)
+                result = await make_runner(user, conn)("whoami", timeout=CHECK_TIMEOUT)
             if result.exit_status != 0:
                 return t("SSH command failed: {reason}", reason=result.stderr.strip() or result.exit_status), tunnel_error
             return None, tunnel_error
@@ -466,7 +485,7 @@ async def check_server(cfg: Dict[str, Any]) -> Dict[str, Any]:
             session = None
             try:
                 session = await connect_cockpit_direct(cfg, password, CHECK_TIMEOUT)
-                error = await spawn_true(session)
+                error = await probe_cockpit(session, direct=True)
             except cockpit_client.CockpitAuthError as e:
                 # Şifre yanlış: tünel denemenin anlamı yok
                 error, password = str(e), None
@@ -477,6 +496,8 @@ async def check_server(cfg: Dict[str, Any]) -> Dict[str, Any]:
                     await session.close()
         if error is None:
             return {"ok": True, "via": "cockpit", "message": t("Cockpit connection successful."), "at": checked_at}
+        if cfg.get("platform") == "windows":
+            return {"ok": False, "via": None, "message": error, "at": checked_at}
         ssh_error, tunnel_error = await try_ssh(password)
         if ssh_error is None and password is not None and tunnel_error is None:
             return {"ok": True, "via": "cockpit-ssh", "at": checked_at,
@@ -490,6 +511,8 @@ async def check_server(cfg: Dict[str, Any]) -> Dict[str, Any]:
         return {"ok": False, "via": None, "message": t("{error} (the SSH fallback is not working either: {ssh_error})", error=error, ssh_error=ssh_error),
                 "at": checked_at}
 
+    if cfg.get("platform") == "windows":
+        return {"ok": False, "via": None, "message": t("Windows requires a Cockpit login."), "at": checked_at}
     ssh_error, _ = await try_ssh(None)
     if ssh_error is None:
         return {"ok": True, "via": "ssh", "message": t("SSH connection successful."), "at": checked_at}
@@ -497,6 +520,8 @@ async def check_server(cfg: Dict[str, Any]) -> Dict[str, Any]:
 
 async def detect_server_distro(cfg: Dict[str, Any]) -> Dict[str, Any] | None:
     """Bağlantısı doğrulanmış sunucunun dağıtımı; öğrenilemezse ilk kullanımda yeniden denenir."""
+    if cfg.get("platform") == "windows":
+        return {"id": "windows", "name": "Windows"}
     try:
         async with open_runner(cfg) as (run, _):
             return await fleet_tools.detect_distro(run)

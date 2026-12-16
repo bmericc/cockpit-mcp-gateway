@@ -118,7 +118,7 @@ def test_login_error_follows_browser_language():
 
 def test_tool_descriptions_are_translated(turkish):
     tool = fleet_tools.TOOLS_BY_NAME["service_action"].to_tool()
-    assert tool.description.startswith("Bir systemd servisini başlatır")
+    assert tool.description.startswith("Windows veya systemd servisini başlatır")
     assert tool.input_schema["properties"]["service"]["description"] == "Servis adı"
     assert tool.input_schema["properties"]["server_name"]["description"] == "Kayıtlı sunucu adı"
     assert tool.input_schema["properties"]["confirm"]["description"].startswith("İşlemi gerçekten uygulamak")
@@ -126,7 +126,7 @@ def test_tool_descriptions_are_translated(turkish):
 
 def test_tool_descriptions_default_to_english():
     tool = fleet_tools.TOOLS_BY_NAME["service_action"].to_tool()
-    assert tool.description == "Starts, stops, restarts, reloads, enables or disables a systemd service."
+    assert tool.description == "Starts, stops, restarts, enables or disables a Windows or systemd service. Reload requires systemd."
     assert tool.input_schema["properties"]["service"]["description"] == "Service name"
     # The spec itself is not mutated by translation
     assert fleet_tools.TOOLS_BY_NAME["service_action"].properties["service"]["description"] == "Service name"

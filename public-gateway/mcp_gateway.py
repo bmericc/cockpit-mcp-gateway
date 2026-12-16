@@ -20,6 +20,7 @@ import auth
 import cockpit_client
 import connections
 import fleet_tools
+import windows_tools
 import security
 import settings
 import storage
@@ -59,14 +60,14 @@ async def handle_list_tools() -> list[types.Tool]:
         types.Tool(
             name="run_remote_command",
             description=t(
-                "Runs an arbitrary Linux command on a registered server. Prefer a purpose-built tool when one exists. "
-                "Runs through Cockpit if the server has a Cockpit login configured; otherwise, or if Cockpit is unreachable, over SSH."
+                "Runs a Linux command or Windows PowerShell script on a registered server. Prefer a purpose-built tool when one exists. "
+                "Windows requires Cockpit and does not support as_root. Linux supports SSH fallback."
             ),
             inputSchema={
                 "type": "object",
                 "properties": {
                     **server_name_prop(),
-                    "command": {"type": "string", "description": t("Linux command to run (e.g. systemctl status nginx)")},
+                    "command": {"type": "string", "description": t("Linux command or Windows PowerShell script")},
                     "as_root": {"type": "boolean", "description": t("Run with administrator privileges (Cockpit superuser / sudo -n over SSH)")},
                     "confirm": {"type": "boolean", "description": t("Set to true to actually run the command. Otherwise only what would be run is shown.")},
                 },
@@ -87,6 +88,9 @@ async def fleet_health(servers: Dict[str, Dict[str, Any]]) -> dict:
     async def one(name, cfg):
         try:
             async with connections.connect_server(name, cfg) as (run, info, _):
+                if cfg.get("platform") == "windows":
+                    health = await windows_tools.execute(run, windows_tools.query("fleet_health", {}))
+                    return {**health, "connection": info}
                 return {**await fleet_tools.fleet_health_for(run), "connection": info}
         except Exception as e:
             return {"error": str(e)}
@@ -144,6 +148,8 @@ async def _call_tool(name: str, arguments: dict) -> tuple[list[types.TextContent
 
     try:
         if name == "run_remote_command":
+            if cfg.get("platform") == "windows" and arguments.get("as_root"):
+                raise fleet_tools.ToolInputError(t("{name} is unavailable on Windows.", name="as_root"))
             command = arguments.get("command")
             if not arguments.get("confirm"):
                 return confirmation_required(server_name, command), "preview"
@@ -153,6 +159,14 @@ async def _call_tool(name: str, arguments: dict) -> tuple[list[types.TextContent
             if info.get("cockpit_error"):
                 output = t("Note: Cockpit was unavailable, ran over SSH ({error})", error=info["cockpit_error"]) + "\n" + output
             return text_result(output), "ok"
+
+        if cfg.get("platform") == "windows":
+            script = windows_tools.query(name, arguments)
+            if not spec.read_only and not arguments.get("confirm"):
+                return confirmation_required(server_name, script), "preview"
+            async with connections.open_runner(cfg) as (run, info):
+                data = await windows_tools.execute(run, script)
+            return text_result({**data, "connection": info}), "ok"
 
         if not spec.read_only and not arguments.get("confirm"):
             return confirmation_required(server_name, spec.describe(arguments, cfg.get("distro"))), "preview"

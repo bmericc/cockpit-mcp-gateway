@@ -300,7 +300,7 @@ def server_row(cfg: Dict[str, Any]) -> str:
     e = lambda v: html.escape(str(v)) if v not in (None, "") else "—"
     name = cfg["name"]
     cockpit = f"{e(cfg['cockpit_user'])} @ {e(connections.cockpit_url(cfg))}" if cfg.get("cockpit_user") else "—"
-    ssh = f"{e(cfg.get('user') or t('automatic'))} @ {e(cfg['host'])}:{e(cfg.get('port', 22))}"
+    ssh = "—" if cfg.get("platform") == "windows" else f"{e(cfg.get('user') or t('automatic'))} @ {e(cfg['host'])}:{e(cfg.get('port', 22))}"
     check = cfg.get("last_check")
     if check:
         if not check.get("ok"):
@@ -423,6 +423,9 @@ async def dashboard_page(request: Request, view: str, error: str = "", info: str
         <p class="note">{add_note}</p>
         <form class="add" method="post" action="/servers">
           {csrf_field()}
+          <label>{t("Operating system")}</label><select class="form-select form-select-sm" name="platform">
+            <option value="linux">Linux</option><option value="windows">Cockpit for Windows</option>
+          </select>
           <label>{t("Server name *")}</label><input class="form-control form-control-sm" name="name" required placeholder="prod-db">
           <label>{t("Host (IP / domain name) *")}</label><input class="form-control form-control-sm" name="host" required placeholder="192.168.0.98">
           <fieldset class="border rounded p-3" style="grid-column: 1 / -1">
@@ -518,6 +521,11 @@ async def save_server(request: Request):
     for key in ("user", "ssh_key_path", "cockpit_user"):
         if field(key):
             cfg[key] = field(key)
+    if field("platform") == "windows":
+        if not cfg.get("cockpit_user"):
+            return _redirect_error(t("Windows requires a Cockpit login."), "/servers/new")
+        cfg["platform"] = "windows"
+        cfg["distro"] = {"id": "windows", "name": "Windows"}
     if cockpit_url_value:
         cfg["cockpit_url"] = cockpit_url_value.rstrip("/")
     if form.get("cockpit_verify_tls"):
@@ -595,6 +603,8 @@ async def test_server(name: str, request: Request):
     servers = storage.load_servers()
     if name in servers:
         servers[name]["last_check"] = check
+        if check["ok"] and cfg.get("platform") == "windows":
+            servers[name]["platform"] = "windows"
         if distro:
             servers[name]["distro"] = distro
         storage.save_servers(servers)

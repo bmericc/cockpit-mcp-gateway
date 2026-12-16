@@ -89,7 +89,7 @@ def test_save_with_correct_cockpit_credentials(cockpit, client):
     assert cfg["last_check"]["ok"] is True
     assert cfg["last_check"]["via"] == "cockpit"
     # Gerçekten komut çalıştırıldı
-    assert ["true"] in spawned(cockpit)
+    assert ["whoami"] in spawned(cockpit)
     assert "✓" in client.get("/").text
 
 
@@ -186,3 +186,22 @@ def test_cockpit_down_but_ssh_works_is_warning(client, monkeypatch, servers_file
     # Boş hata mesajı yerine sebep yazılır
     assert not check["message"].rstrip().endswith("):")
     assert "⚠" in client.get("/").text
+
+
+def test_panel_detects_existing_windows_server(client, cockpit):
+    cockpit.fake.windows = True
+    client.post("/servers", data=form(cockpit.url, skip_check="1"), follow_redirects=False)
+    for _ in range(2):
+        client.post("/servers/srv/test", follow_redirects=False)
+        cfg = storage.load_servers()["srv"]
+        assert cfg["last_check"]["ok"]
+        assert cfg["platform"] == "windows"
+        assert cfg["distro"]["id"] == "windows"
+    assert [cmd[0] for cmd in spawned(cockpit)] == ["whoami", "powershell.exe", "powershell.exe"]
+
+
+def test_panel_explicit_windows_uses_only_powershell(client, cockpit):
+    client.post("/servers", data=form(cockpit.url, platform="windows"), follow_redirects=False)
+    client.post("/servers/srv/test", follow_redirects=False)
+    assert storage.load_servers()["srv"]["last_check"]["ok"]
+    assert [cmd[0] for cmd in spawned(cockpit)] == ["powershell.exe", "powershell.exe"]

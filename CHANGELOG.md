@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
+### Added
+
+- Experimental [Cockpit for Windows](https://github.com/bmericc/cockpit-for-windows) support. Select Windows in the panel to inspect system resources, networking, services and fleet health, manage services and run PowerShell commands.
+- Windows targets use direct Cockpit connections with the signed-in account's privileges. SSH fallback and privilege elevation are unavailable.
+
+### Fixed
+
+- Connection checks no longer run the Linux `true` command. Testing an existing Windows host can identify it via `whoami` and PowerShell and save the platform for subsequent calls.
+
 ## [1.0.4] - 2026-12-14
 
 ### Added
@@ -63,7 +74,8 @@ First versioned release.
 - English interface with Turkish chosen from `Accept-Language`.
 - Docker images for `linux/amd64`, `linux/arm64` and `linux/arm/v7` on GHCR and Docker Hub.
 
-[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.4...v1.1.0
 [1.0.4]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.1...v1.0.2

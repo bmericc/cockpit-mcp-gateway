@@ -14,7 +14,7 @@
 
 **English** · [Türkçe](README.tr.md)
 
-A gateway that exposes Linux servers to [Model Context Protocol (MCP)](https://modelcontextprotocol.io) clients (Claude etc.) through the [Cockpit](https://cockpit-project.org) running on them. It works with any distribution that runs Cockpit, such as Debian, Ubuntu, Fedora and RHEL. An AI assistant can read the state of the servers, manage services/packages/firewall and run commands.
+A gateway that exposes Linux and Windows servers to [Model Context Protocol (MCP)](https://modelcontextprotocol.io) clients (Claude etc.) through the [Cockpit](https://cockpit-project.org) running on them. It works with any distribution that runs Cockpit, such as Debian, Ubuntu, Fedora and RHEL. An AI assistant can read the state of the servers, manage services/packages/firewall and run commands.
 
 ![How Cockpit MCP Gateway works](docs/images/how-it-works.png)
 
@@ -39,6 +39,18 @@ docker compose up -d --no-build
 Images for `linux/amd64`, `linux/arm64` and `linux/arm/v7` are published to `ghcr.io/bmericc/cockpit-mcp-gateway` and Docker Hub (`bmericc/cockpit-mcp-gateway`). Releases are tagged by version (`1.0.0`, `1.0`, `1`) and `latest` points to the newest release; set `IMAGE_TAG` to pin one. Step by step: [Docker installation](docs/docker-install.md). The version lives in `public-gateway/VERSION`, and a `v1.0.0` git tag must match it.
 
 The gateway listens on port `7435`. Put a reverse proxy that terminates HTTPS (nginx, Caddy etc.) in front of it; `X-Forwarded-*` headers are honoured only from the addresses in `TRUSTED_PROXIES`. `docker-compose.yml` publishes the port on `127.0.0.1` only; set `BIND_ADDRESS` to change that.
+
+### Windows targets
+
+For a host running [Cockpit for Windows](https://github.com/bmericc/cockpit-for-windows), select **Operating system → Cockpit for Windows** when adding a server. Enter the Windows username and password. The default address is `https://HOST:9090`. Use a trusted certificate and enable TLS verification. The Windows port is experimental.
+
+For an existing server, click **Test**. On a direct Cockpit connection, if `whoami` returns `DOMAIN\user`, the gateway verifies the operating system with PowerShell and saves the Windows selection. Subsequent checks use PowerShell directly.
+
+Supported tools are `server_info`, `resource_usage`, `network_info`, `fleet_health`, `service_status`, `service_action` and `run_remote_command`. Try `service_status` with the service name `Spooler`. Services support start, stop and restart. The actions `enable` and `disable` set the startup type to Automatic and Disabled respectively. Fleet health lists stopped services configured for automatic startup.
+
+Commands run through direct Cockpit connections in Windows PowerShell as the signed-in user. SSH fallback, `as_root`, `reload` and Linux-specific tools are unavailable. For a read-only smoke test with trusted TLS, set `COCKPIT_WINDOWS_TEST_URL`, `COCKPIT_WINDOWS_TEST_USER` and `COCKPIT_WINDOWS_TEST_PASSWORD`, then run `pytest tests/test_windows_real.py` from `public-gateway`.
+
+### Linux targets
 
 Cockpit must be installed and running on the target servers:
 

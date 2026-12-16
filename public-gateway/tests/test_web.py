@@ -188,3 +188,14 @@ def test_server_list_is_paginated(admin_client, servers_file):
     assert "server-00" in first and "server-24" not in first
     assert "server-24" in second and "server-00" not in second
     assert 'href="/?page=2"' in first
+
+
+def test_windows_server_requires_cockpit(admin_client):
+    assert 'value="windows"' in admin_client.get("/servers/new").text
+    admin_client.post("/servers", data=add_form(platform="windows", cockpit_user="", skip_check="1"))
+    assert storage.load_servers() == {}
+    admin_client.post("/servers", data=add_form(platform="windows"))
+    cfg = storage.load_servers()["prod"]
+    assert cfg["platform"] == "windows"
+    assert cfg["distro"]["name"] == "Windows"
+    assert not connections.needs_distro(cfg)

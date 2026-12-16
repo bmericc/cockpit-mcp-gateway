@@ -307,3 +307,53 @@ async def test_check_server_reports_tunnel(cockpit, tunnel_ssh, ssh_dirs):
     result = await connections.check_server(cfg)
     assert result["ok"] is True and result["via"] == "cockpit-ssh"
     assert not result.get("warning")
+
+
+async def test_windows_cockpit(cockpit, servers_file, ssh):
+    import base64
+
+    servers = cockpit_server(cockpit.url, platform="windows")
+    servers_file(servers)
+    assert (await connections.check_server(servers["box"]))["ok"]
+    args = {"server_name": "box"}
+    for name in ("server_info", "resource_usage", "network_info", "fleet_health"):
+        result = await call(name, {} if name == "fleet_health" else args)
+        assert "İstanbul" in result.content[0].text
+    service = dict(args, service="Spooler", action="restart")
+    preview = await call("service_action", service)
+    assert "Restart-Service" in preview.content[0].text
+    assert len(cockpit.fake.opened) == 5
+    await call("service_action", dict(service, confirm=True))
+    command = "Write-Output 'Türkçe'"
+    await call("run_remote_command", dict(args, command=command, confirm=True))
+    scripts = []
+    for msg in cockpit.fake.opened:
+        assert "superuser" not in msg
+        assert msg["spawn"][:5] == ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand"]
+        scripts.append(base64.b64decode(msg["spawn"][-1]).decode("utf-16le"))
+    assert scripts[-1].endswith(command)
+    assert "Restart-Service -Name 'Spooler'" in scripts[-2]
+    assert ssh == []
+
+
+async def test_windows_rejects_unsupported_operations(cockpit, servers_file, ssh):
+    servers_file(cockpit_server(cockpit.url, platform="windows"))
+    for name, args in [
+        ("run_remote_command", {"command": "whoami", "as_root": True}),
+        ("package_install", {"name": "nginx"}),
+        ("service_action", {"service": "Spooler", "action": "reload"}),
+        ("service_status", {"service": "a'; whoami; #"}),
+    ]:
+        with pytest.raises(ValueError):
+            await mcp_gateway._call_tool(name, dict(args, server_name="box", confirm=True))
+    assert cockpit.fake.logins == []
+    assert ssh == []
+
+
+async def test_windows_auth_failure_no_ssh(cockpit, servers_file, ssh):
+    servers = cockpit_server(cockpit.url, WRONG_PASSWORD, platform="windows")
+    servers_file(servers)
+    assert not (await connections.check_server(servers["box"]))["ok"]
+    _, status = await mcp_gateway._call_tool("server_info", {"server_name": "box"})
+    assert status == "error"
+    assert ssh == []

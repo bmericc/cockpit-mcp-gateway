@@ -14,7 +14,7 @@
 
 [English](README.md) · **Türkçe**
 
-Linux sunucularını, üzerlerindeki [Cockpit](https://cockpit-project.org) aracılığıyla [Model Context Protocol (MCP)](https://modelcontextprotocol.io) istemcilerine (Claude vb.) açan bir gateway. Debian, Ubuntu, Fedora ve RHEL gibi Cockpit çalıştıran her dağıtımla kullanılabilir. Yapay zekâ asistanı sunucuların durumunu okuyabilir, servis/paket/firewall yönetebilir ve komut çalıştırabilir.
+Linux ve Windows sunucularını, üzerlerindeki [Cockpit](https://cockpit-project.org) aracılığıyla [Model Context Protocol (MCP)](https://modelcontextprotocol.io) istemcilerine (Claude vb.) açan bir gateway. Debian, Ubuntu, Fedora ve RHEL gibi Cockpit çalıştıran her dağıtımla kullanılabilir. Yapay zekâ asistanı sunucuların durumunu okuyabilir, servis/paket/firewall yönetebilir ve komut çalıştırabilir.
 
 ![Cockpit MCP Gateway nasıl çalışıyor](docs/images/nasil-calisiyor.png)
 
@@ -39,6 +39,18 @@ docker compose up -d --no-build
 `linux/amd64`, `linux/arm64` ve `linux/arm/v7` imajları `ghcr.io/bmericc/cockpit-mcp-gateway` ve Docker Hub'da (`bmericc/cockpit-mcp-gateway`) yayınlanır. Sürümler etiketlenir (`1.0.0`, `1.0`, `1`), `latest` en yeni sürümü gösterir; birine sabitlemek için `IMAGE_TAG` tanımlayın. Adım adım: [Docker kurulumu](docs/docker-install.tr.md). Sürüm `public-gateway/VERSION` dosyasındadır, `v1.0.0` git etiketi bununla aynı olmalıdır.
 
 Gateway `7435` portunda çalışır. Önüne HTTPS sonlandıran bir reverse proxy (nginx, Caddy vb.) koyun; `X-Forwarded-*` başlıkları yalnızca `TRUSTED_PROXIES` adreslerinden kabul edilir. `docker-compose.yml` portu yalnızca `127.0.0.1` üzerinde açar; değiştirmek için `BIND_ADDRESS` tanımlayın.
+
+### Windows hedefleri
+
+[Cockpit for Windows](https://github.com/bmericc/cockpit-for-windows) çalıştıran bir makine için sunucu ekleme formunda **İşletim sistemi → Cockpit for Windows** seçin. Windows kullanıcı adını ve parolasını girin. Varsayılan adres `https://HOST:9090`. Güvenilir bir sertifika kullanın ve TLS doğrulamasını etkinleştirin. Windows portu geliştirme aşamasındadır.
+
+Önceden kaydedilmiş bir sunucu için **Test et** düğmesini kullanın. Doğrudan Cockpit bağlantısında `whoami` çıktısı `ETKİALANI\kullanıcı` biçimindeyse gateway işletim sistemini PowerShell ile doğrular ve Windows seçimini kaydeder. Sonraki testler doğrudan PowerShell kullanır.
+
+`server_info`, `resource_usage`, `network_info`, `fleet_health`, `service_status`, `service_action` ve `run_remote_command` desteklenir. Örneğin `service_status` için servis adı olarak `Spooler` verin. Servisler başlatılabilir, durdurulabilir ve yeniden başlatılabilir. `enable` başlangıç türünü otomatik, `disable` devre dışı yapar. Filo özeti, otomatik başlayacak şekilde ayarlanmış ama durmuş servisleri listeler.
+
+Komutlar doğrudan Cockpit üzerinden Windows PowerShell ile oturum açan hesabın yetkileriyle çalışır. SSH yedeği, `as_root`, `reload` ve Linux'a özgü araçlar kullanılamaz. Salt okunur bağlantı testi için güvenilir TLS ile `COCKPIT_WINDOWS_TEST_URL`, `COCKPIT_WINDOWS_TEST_USER` ve `COCKPIT_WINDOWS_TEST_PASSWORD` ortam değişkenlerini tanımlayıp `public-gateway` içinde `pytest tests/test_windows_real.py` çalıştırın.
+
+### Linux hedefleri
 
 Hedef sunucularda Cockpit kurulu ve çalışır olmalı:
 
