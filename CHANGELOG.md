@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
+### Added
+
+- Inspect the Cockpit component, version and service state on Linux and Windows with `cockpit_info`. The panel and `list_servers` show the last measurement. Testing a server refreshes it.
+- Windows now supports `top_processes`, `read_logs`, `firewall_status` and `available_updates`. Updates use the local Windows Update catalog. Firewall profiles remain available if the account cannot read rules.
+
+### Changed
+
+- The operating system selector now lists Linux and Windows.
+
+### Fixed
+
+- Windows retries Cockpit directly after an outage without waiting for the ten-minute SSH fallback cache to expire.
+- MCP reports connection failures, command timeouts and nonzero remote exit codes as errors. PowerShell progress messages no longer clutter command output.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added
@@ -74,7 +90,8 @@ First versioned release.
 - English interface with Turkish chosen from `Accept-Language`.
 - Docker images for `linux/amd64`, `linux/arm64` and `linux/arm/v7` on GHCR and Docker Hub.
 
-[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.4...v1.1.0
 [1.0.4]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.2...v1.0.3

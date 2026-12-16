@@ -316,13 +316,13 @@ async def test_windows_cockpit(cockpit, servers_file, ssh):
     servers_file(servers)
     assert (await connections.check_server(servers["box"]))["ok"]
     args = {"server_name": "box"}
-    for name in ("server_info", "resource_usage", "network_info", "fleet_health"):
+    for name in ("server_info", "resource_usage", "network_info", "fleet_health", "top_processes", "available_updates", "firewall_status", "read_logs"):
         result = await call(name, {} if name == "fleet_health" else args)
         assert "İstanbul" in result.content[0].text
     service = dict(args, service="Spooler", action="restart")
     preview = await call("service_action", service)
     assert "Restart-Service" in preview.content[0].text
-    assert len(cockpit.fake.opened) == 5
+    assert len(cockpit.fake.opened) == 9
     await call("service_action", dict(service, confirm=True))
     command = "Write-Output 'Türkçe'"
     await call("run_remote_command", dict(args, command=command, confirm=True))
@@ -357,3 +357,31 @@ async def test_windows_auth_failure_no_ssh(cockpit, servers_file, ssh):
     _, status = await mcp_gateway._call_tool("server_info", {"server_name": "box"})
     assert status == "error"
     assert ssh == []
+
+
+async def test_windows_retry_after_outage(cockpit, servers_file, ssh, monkeypatch):
+    servers = cockpit_server(cockpit.url, platform="windows")
+    servers_file(servers)
+    monkeypatch.setattr(connections, "cockpit_recently_down", lambda cfg: "previous outage")
+    result = await call("run_remote_command", {"server_name": "box", "command": "whoami", "confirm": True})
+    assert not result.is_error
+    assert "Exit Status: 0" in result.content[0].text
+    assert len(cockpit.fake.opened) == 1
+    assert not ssh
+
+
+async def test_windows_remote_error(cockpit, servers_file, ssh):
+    servers_file(cockpit_server(cockpit.url, WRONG_PASSWORD, platform="windows"))
+    result = await call("run_remote_command", {"server_name": "box", "command": "whoami", "confirm": True})
+    assert result.is_error
+    assert "login rejected" in result.content[0].text
+    assert not ssh
+
+
+async def test_windows_cockpit_inventory(cockpit, servers_file, ssh):
+    servers_file(cockpit_server(cockpit.url, platform="windows"))
+    await connections.migrate_servers()
+    assert storage.load_servers()["box"]["cockpit_info"]["version"] == "1.0.2"
+    result = await call("cockpit_info", {"server_name": "box"})
+    assert json.loads(result.content[0].text)["state"] == "Running"
+    assert not ssh

@@ -59,6 +59,11 @@ def admin_client(monkeypatch, servers_file):
         return {"ok": True, "via": "cockpit", "message": "Cockpit bağlantısı başarılı.", "at": "2026-10-07 10:00:00"}
 
     # Bu testler form/kayıt mantığını sınar; gerçek bağlantı denemesi test_server_check.py'de
+    async def inventory(cfg):
+        return {"component": "Cockpit.Windows.Ws", "version": "1.2.3", "state": "Running",
+                "service": "cockpit-ws", "checked_at": "2026-10-07", "connection": {"via": "cockpit"}}
+
+    monkeypatch.setattr(connections, "get_cockpit_info", inventory)
     monkeypatch.setattr(connections, "check_server", always_ok)
     client = TestClient(main.app)
     login_as(client, "admin")
@@ -191,7 +196,9 @@ def test_server_list_is_paginated(admin_client, servers_file):
 
 
 def test_windows_server_requires_cockpit(admin_client):
-    assert 'value="windows"' in admin_client.get("/servers/new").text
+    form = admin_client.get("/servers/new").text
+    assert 'value="linux">Linux</option>' in form
+    assert 'value="windows">Windows</option>' in form
     admin_client.post("/servers", data=add_form(platform="windows", cockpit_user="", skip_check="1"))
     assert storage.load_servers() == {}
     admin_client.post("/servers", data=add_form(platform="windows"))
@@ -199,3 +206,5 @@ def test_windows_server_requires_cockpit(admin_client):
     assert cfg["platform"] == "windows"
     assert cfg["distro"]["name"] == "Windows"
     assert not connections.needs_distro(cfg)
+    assert "connection" not in cfg["cockpit_info"]
+    assert "Cockpit.Windows.Ws 1.2.3" in admin_client.get("/").text

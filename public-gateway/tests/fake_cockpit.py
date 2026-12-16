@@ -86,6 +86,10 @@ class FakeCockpit:
             return
         if cmd == "powershell.exe":
             script = base64.b64decode(argv[-1]).decode("utf-16le")
+            if "Cockpit.Windows.Ws" in script:
+                await ws.send_bytes(f'{ch}\n{{"component":"Cockpit.Windows.Ws","version":"1.0.2","state":"Running","service":"cockpit-ws"}}\r\n'.encode())
+                await control(command="close", **{"exit-status": 0})
+                return
             if self.windows and "OSVersion.Platform" in script:
                 await ws.send_bytes(f"{ch}\nWin32NT\r\n".encode())
                 await control(command="close", **{"exit-status": 0})

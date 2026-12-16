@@ -99,7 +99,7 @@ async def fleet_health(servers: Dict[str, Dict[str, Any]]) -> dict:
     results = await asyncio.gather(*(one(n, servers[n]) for n in names))
     return dict(zip(names, results))
 
-async def handle_call_tool(name: str, arguments: dict) -> list[types.TextContent]:
+async def handle_call_tool(name: str, arguments: dict) -> tuple[list[types.TextContent], str]:
     """Aracı çalıştırır ve çağrıyı (kim, hangi sunucu, hangi komutlar, sonuç) işlem kaydına yazar."""
     arguments = arguments or {}
     commands: list = []
@@ -108,7 +108,7 @@ async def handle_call_tool(name: str, arguments: dict) -> list[types.TextContent
     status, content, error = "error", None, None
     try:
         content, status = await _call_tool(name, arguments)
-        return content
+        return content, status
     except Exception as e:
         error = str(e) or type(e).__name__
         raise
@@ -147,6 +147,11 @@ async def _call_tool(name: str, arguments: dict) -> tuple[list[types.TextContent
     cfg = servers[server_name]
 
     try:
+        if name == "cockpit_info":
+            data = await connections.get_cockpit_info(cfg)
+            connections.remember_cockpit_info(server_name, cfg, data)
+            return text_result(data), "ok"
+
         if name == "run_remote_command":
             if cfg.get("platform") == "windows" and arguments.get("as_root"):
                 raise fleet_tools.ToolInputError(t("{name} is unavailable on Windows.", name="as_root"))
@@ -158,7 +163,7 @@ async def _call_tool(name: str, arguments: dict) -> tuple[list[types.TextContent
             output = f"User: {result.user}\nVia: {result.via}\nExit Status: {result.exit_status}\nStdout:\n{result.stdout}\nStderr:\n{result.stderr}"
             if info.get("cockpit_error"):
                 output = t("Note: Cockpit was unavailable, ran over SSH ({error})", error=info["cockpit_error"]) + "\n" + output
-            return text_result(output), "ok"
+            return text_result(output), "ok" if result.exit_status == 0 else "error"
 
         if cfg.get("platform") == "windows":
             script = windows_tools.query(name, arguments)
@@ -197,10 +202,10 @@ async def on_call_tool(ctx, params: types.CallToolRequestParams) -> types.CallTo
         except jsonschema.ValidationError as e:
             return error_result(f"Input validation error: {e.message}")
     try:
-        content = await handle_call_tool(params.name, arguments)
+        content, status = await handle_call_tool(params.name, arguments)
     except Exception as e:
         return error_result(str(e))
-    return types.CallToolResult(content=content, is_error=False)
+    return types.CallToolResult(content=content, is_error=status == "error")
 
 mcp_server = Server(
     "cockpit-mcp-gateway",

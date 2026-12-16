@@ -370,6 +370,27 @@ class ToolSpec:
         )
 
 
+COCKPIT_QUERY = r"""
+version=$(dpkg-query -W -f='${Version}' cockpit-ws 2>/dev/null || rpm -q --qf '%{VERSION}-%{RELEASE}' cockpit-ws 2>/dev/null) || version=
+case "$version" in
+  "") version=$(cockpit-bridge --version 2>/dev/null | awk '/^Version:/ {print $2; exit}'); component=cockpit-bridge ;;
+  *) component=cockpit-ws ;;
+esac
+state=$(systemctl is-active cockpit.socket 2>/dev/null)
+printf '%s|%s|%s\n' "$component" "$version" "$state"
+"""
+
+
+async def cockpit_info(run: Runner, args: dict) -> dict:
+    result = await run(COCKPIT_QUERY, timeout=12)
+    parts = result.stdout.strip().split("|")
+    if result.exit_status != 0 or len(parts) != 3:
+        raise ToolInputError(result.stderr.strip() or t("Invalid Cockpit response."))
+    component, version, state = parts
+    return {"component": component if version else None, "version": version or None,
+            "service": "cockpit.socket", "state": state or None}
+
+
 async def server_info(run: Runner, args: dict) -> dict:
     os_release = await run(["cat", "/etc/os-release"])
     kernel = await run(["uname", "-r"])
@@ -705,6 +726,7 @@ def _for_manager(distro: dict | None, apt: str, dnf: str) -> str:
 
 
 TOOLS: list[ToolSpec] = [
+    ToolSpec("cockpit_info", "Returns the Cockpit component, version and service state.", {}, cockpit_info),
     ToolSpec(
         "server_info",
         "Returns the server's hostname, operating system version, kernel and uptime.",
@@ -728,7 +750,7 @@ TOOLS: list[ToolSpec] = [
     ),
     ToolSpec(
         "read_logs",
-        "Reads filtered logs with journalctl.",
+        "Reads journalctl or Windows System and Application events (unit matches provider or event data).",
         {
             "unit": {"type": "string", "description": "Only logs of this service"},
             "since": {"type": "string", "description": "Start time (e.g. '1 hour ago', 'today', '2026-10-06 10:00')"},
@@ -754,7 +776,7 @@ TOOLS: list[ToolSpec] = [
     ),
     ToolSpec(
         "firewall_status",
-        "Returns the firewall state and active rules (firewalld or ufw).",
+        "Returns the firewall state and active rules (firewalld, ufw or first 100 enabled Windows rules).",
         {}, firewall_status, uses_distro=True,
     ),
     ToolSpec(
@@ -769,7 +791,7 @@ TOOLS: list[ToolSpec] = [
     ),
     ToolSpec(
         "available_updates",
-        "Lists pending package updates (apt on Debian/Ubuntu, dnf on Fedora/RHEL).",
+        "Lists pending package updates (apt on Debian/Ubuntu, dnf on Fedora/RHEL, Windows Update local cache).",
         {"security_only": {"type": "boolean", "description": "Security updates only"}},
         available_updates, uses_distro=True,
     ),

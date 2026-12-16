@@ -893,3 +893,15 @@ async def test_fleet_health(ssh):
     assert data["root-box"]["failed_services"] == ["nginx.service", "kdump.service"]
     assert data["root-box"]["root_disk_used_percent"] == 82
     assert "No route to host" in data["user-box"]["error"]
+
+
+@pytestmark_anyio
+async def test_cockpit_info_refreshes_inventory(ssh):
+    ssh["script"] = [("dpkg-query", Result(0, "cockpit-ws|330-1|active\n"))]
+    data = payload(await call("cockpit_info", {"server_name": "root-box"}))
+    assert data["version"] == "330-1"
+    assert data["state"] == "active"
+    saved = payload(await call("list_servers", {}))["root-box"]["cockpit_info"]
+    assert saved["component"] == "cockpit-ws"
+    assert saved["checked_at"] == data["checked_at"]
+    assert "connection" not in saved

@@ -221,7 +221,9 @@ TR = {
         "Windows servis durumunu ve başlangıç türünü veya systemd durumunu ve son günlükleri döndürür.",
     "Service name (e.g. nginx, httpd.service)": "Servis adı (örn. nginx, httpd.service)",
     "Lists failed systemd units.": "Çökmüş (failed) systemd unit'lerini listeler.",
-    "Reads filtered logs with journalctl.": "journalctl ile filtreli log okur.",
+    "Returns the Cockpit component, version and service state.": "Cockpit bileşenini, sürümünü ve servis durumunu döndürür.",
+    "Invalid Cockpit response.": "Geçersiz Cockpit yanıtı.",
+    "Reads journalctl or Windows System and Application events (unit matches provider or event data).": "journalctl veya Windows System ve Application olaylarını okur (unit, sağlayıcı veya olay verisiyle eşleşir).",
     "Only logs of this service": "Sadece bu servisin logları",
     "Start time (e.g. '1 hour ago', 'today', '2026-10-06 10:00')":
         "Başlangıç zamanı (örn. '1 hour ago', 'today', '2026-10-06 10:00')",
@@ -233,12 +235,12 @@ TR = {
     "Number of processes (default 10, max 50)": "Süreç sayısı (varsayılan 10, en çok 50)",
     "Returns IP addresses, the routing table and listening ports.":
         "IP adreslerini, yönlendirme tablosunu ve dinlenen portları döndürür.",
-    "Returns the firewall state and active rules (firewalld or ufw).":
-        "Güvenlik duvarı durumunu ve aktif kuralları döndürür (firewalld veya ufw).",
+    "Returns the firewall state and active rules (firewalld, ufw or first 100 enabled Windows rules).":
+        "Güvenlik duvarı durumunu ve aktif kuralları döndürür (firewalld, ufw veya Windows’ta ilk 100 etkin kural).",
     "Returns the SELinux mode and recent SELinux (AVC) denials.":
         "SELinux modunu ve son SELinux (AVC) engellemelerini döndürür.",
-    "Lists pending package updates (apt on Debian/Ubuntu, dnf on Fedora/RHEL).":
-        "Bekleyen paket güncellemelerini listeler (Debian/Ubuntu'da apt, Fedora/RHEL'de dnf).",
+    "Lists pending package updates (apt on Debian/Ubuntu, dnf on Fedora/RHEL, Windows Update local cache).":
+        "Bekleyen paket güncellemelerini listeler (Debian/Ubuntu'da apt, Fedora/RHEL'de dnf, Windows Update yerel önbelleği).",
     "Security updates only": "Sadece güvenlik güncellemeleri",
     "Returns whether a package is installed, its version and its package info (apt on Debian/Ubuntu, dnf on Fedora/RHEL).":
         "Bir paketin kurulu olup olmadığını, sürümünü ve paket bilgisini döndürür (Debian/Ubuntu'da apt, Fedora/RHEL'de dnf).",

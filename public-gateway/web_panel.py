@@ -300,6 +300,12 @@ def server_row(cfg: Dict[str, Any]) -> str:
     e = lambda v: html.escape(str(v)) if v not in (None, "") else "—"
     name = cfg["name"]
     cockpit = f"{e(cfg['cockpit_user'])} @ {e(connections.cockpit_url(cfg))}" if cfg.get("cockpit_user") else "—"
+    if meta := cfg.get("cockpit_info"):
+        version = meta.get("version") or ""
+        display = version.split("+", 1)[0] if meta.get("component") == "Cockpit.Windows.Ws" else version
+        cockpit += (f"<br><span class='note' title='{e(version)} · {e(meta.get('checked_at'))}'>"
+                    f"{e(meta.get('component'))} {e(display)} · "
+                    f"{e(meta.get('service'))} {e(meta.get('state'))}</span>")
     ssh = "—" if cfg.get("platform") == "windows" else f"{e(cfg.get('user') or t('automatic'))} @ {e(cfg['host'])}:{e(cfg.get('port', 22))}"
     check = cfg.get("last_check")
     if check:
@@ -424,7 +430,7 @@ async def dashboard_page(request: Request, view: str, error: str = "", info: str
         <form class="add" method="post" action="/servers">
           {csrf_field()}
           <label>{t("Operating system")}</label><select class="form-select form-select-sm" name="platform">
-            <option value="linux">Linux</option><option value="windows">Cockpit for Windows</option>
+            <option value="linux">Linux</option><option value="windows">Windows</option>
           </select>
           <label>{t("Server name *")}</label><input class="form-control form-control-sm" name="name" required placeholder="prod-db">
           <label>{t("Host (IP / domain name) *")}</label><input class="form-control form-control-sm" name="host" required placeholder="192.168.0.98">
@@ -566,6 +572,8 @@ async def save_server(request: Request):
     if not check["ok"]:
         return _redirect_error(t("'{name}' was not saved, could not connect: {message}", name=name, message=check["message"]), "/servers/new")
     cfg["last_check"] = check
+    if meta := await connections.probe_cockpit_info(cfg):
+        cfg["cockpit_info"] = {k: v for k, v in meta.items() if k != "connection"}
     if distro := await connections.detect_server_distro(cfg):
         cfg["distro"] = distro
     # Kontrol sürerken dosya değişmiş olabilir; en güncel hâli üzerine yaz
@@ -600,6 +608,8 @@ async def test_server(name: str, request: Request):
     audit_web(request, "server_test", "ok" if check["ok"] else "error", server=name,
               via=check.get("via"), result=check["message"])
     distro = await connections.detect_server_distro(cfg) if check["ok"] else None
+    if check["ok"] and (meta := await connections.probe_cockpit_info(cfg)):
+        connections.remember_cockpit_info(name, cfg, meta)
     servers = storage.load_servers()
     if name in servers:
         servers[name]["last_check"] = check

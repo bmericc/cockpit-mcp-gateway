@@ -339,7 +339,8 @@ async def open_runner(cfg: Dict[str, Any]):
         password = cockpit_password(cfg)
         if password is None:
             cockpit_error = t(COCKPIT_PASSWORD_UNREADABLE)
-        elif (down := cockpit_recently_down(cfg)) is not None:
+        # Windows has no SSH fallback. Retry directly even after a recent outage.
+        elif cfg.get("platform") != "windows" and (down := cockpit_recently_down(cfg)) is not None:
             cockpit_error = down
         else:
             session = None
@@ -528,6 +529,34 @@ async def detect_server_distro(cfg: Dict[str, Any]) -> Dict[str, Any] | None:
     except Exception:
         return None
 
+async def get_cockpit_info(cfg: dict) -> dict:
+    async with open_runner(cfg) as (run, connection):
+        if cfg.get("platform") == "windows":
+            data = await windows_tools.execute(run, windows_tools.query("cockpit_info", {}))
+        else:
+            data = await fleet_tools.cockpit_info(run, {})
+    return {**data, "checked_at": timestamps.now(), "connection": connection}
+
+
+def remember_cockpit_info(name: str, cfg: dict, data: dict) -> None:
+    servers = storage.load_servers()
+    current = servers.get(name)
+    if current and all(current.get(k) == cfg.get(k) for k in ("host", "cockpit_url", "cockpit_port", "cockpit_user", "proxy")):
+        current["cockpit_info"] = {key: data.get(key) for key in
+                                   ("component", "version", "service", "state", "checked_at")}
+        storage.save_servers(servers)
+
+
+async def probe_cockpit_info(cfg: dict) -> dict | None:
+    if cfg.get("cockpit_user"):
+        try:
+            return await get_cockpit_info(cfg)
+        except Exception:
+            # Optional metadata must not invalidate a successful connection test.
+            pass
+    return None
+
+
 MIGRATION_CONCURRENCY = 10
 
 async def migrate_servers() -> None:
@@ -536,11 +565,19 @@ async def migrate_servers() -> None:
     Yalnızca eksik kayıtlara dokunur, her açılışta güvenle çalışır. Ulaşılamayan sunucular
     ilk paket aracı çağrısında, Test düğmesiyle ya da sonraki açılışta tamamlanır.
     """
-    pending = {name: cfg for name, cfg in storage.load_servers().items() if needs_distro(cfg)}
-    if not pending:
-        return
+    servers = storage.load_servers()
     limit = asyncio.Semaphore(MIGRATION_CONCURRENCY)
 
+    async def inventory(name: str, cfg: dict):
+        async with limit:
+            if data := await probe_cockpit_info(cfg):
+                remember_cockpit_info(name, cfg, data)
+
+    await asyncio.gather(*(inventory(name, cfg) for name, cfg in servers.items()
+                           if cfg.get("cockpit_user") and not cfg.get("cockpit_info")))
+    pending = {name: cfg for name, cfg in servers.items() if needs_distro(cfg)}
+    if not pending:
+        return
     async def one(name: str, cfg: Dict[str, Any]) -> str | None:
         async with limit:
             distro = await detect_server_distro(cfg)

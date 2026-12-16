@@ -42,11 +42,13 @@ Gateway `7435` portunda çalışır. Önüne HTTPS sonlandıran bir reverse prox
 
 ### Windows hedefleri
 
-[Cockpit for Windows](https://github.com/bmericc/cockpit-for-windows) çalıştıran bir makine için sunucu ekleme formunda **İşletim sistemi → Cockpit for Windows** seçin. Windows kullanıcı adını ve parolasını girin. Varsayılan adres `https://HOST:9090`. Güvenilir bir sertifika kullanın ve TLS doğrulamasını etkinleştirin. Windows portu geliştirme aşamasındadır.
+[Cockpit for Windows](https://github.com/bmericc/cockpit-for-windows) çalıştıran bir makine için sunucu ekleme formunda **İşletim sistemi → Windows** seçin. Windows kullanıcı adını ve parolasını girin. Varsayılan adres `https://HOST:9090`. Güvenilir bir sertifika kullanın ve TLS doğrulamasını etkinleştirin. Windows portu geliştirme aşamasındadır.
 
 Önceden kaydedilmiş bir sunucu için **Test et** düğmesini kullanın. Doğrudan Cockpit bağlantısında `whoami` çıktısı `ETKİALANI\kullanıcı` biçimindeyse gateway işletim sistemini PowerShell ile doğrular ve Windows seçimini kaydeder. Sonraki testler doğrudan PowerShell kullanır.
 
-`server_info`, `resource_usage`, `network_info`, `fleet_health`, `service_status`, `service_action` ve `run_remote_command` desteklenir. Örneğin `service_status` için servis adı olarak `Spooler` verin. Servisler başlatılabilir, durdurulabilir ve yeniden başlatılabilir. `enable` başlangıç türünü otomatik, `disable` devre dışı yapar. Filo özeti, otomatik başlayacak şekilde ayarlanmış ama durmuş servisleri listeler.
+`cockpit_info`, `server_info`, `resource_usage`, `network_info`, `fleet_health`, `service_status`, `top_processes`, `available_updates`, `firewall_status`, `read_logs`, `service_action` ve `run_remote_command` desteklenir. Örneğin `service_status` için servis adı olarak `Spooler` verin. Servisler başlatılabilir, durdurulabilir ve yeniden başlatılabilir. `enable` başlangıç türünü otomatik, `disable` devre dışı yapar. Filo özeti, otomatik başlayacak şekilde ayarlanmış ama durmuş servisleri listeler.
+
+Windows Update yerel kataloğu kullanır. Son çevrimiçi taramadan sonraki güncellemeler görünmeyebilir. Güvenlik duvarı en fazla 100 etkin kural döndürür. Kurallar okunamazsa profiller ve hata mesajı birlikte gelir. Günlükler System ve Application kanallarını kapsar. `unit` sağlayıcı adı veya olay verisiyle tam eşleşir.
 
 Komutlar doğrudan Cockpit üzerinden Windows PowerShell ile oturum açan hesabın yetkileriyle çalışır. SSH yedeği, `as_root`, `reload` ve Linux'a özgü araçlar kullanılamaz. Salt okunur bağlantı testi için güvenilir TLS ile `COCKPIT_WINDOWS_TEST_URL`, `COCKPIT_WINDOWS_TEST_USER` ve `COCKPIT_WINDOWS_TEST_PASSWORD` ortam değişkenlerini tanımlayıp `public-gateway` içinde `pytest tests/test_windows_real.py` çalıştırın.
 
@@ -172,6 +174,7 @@ Her araç çıktısında hangi yolla bağlanıldığı yazar: `"connection": {"v
 | --- | --- |
 | `list_servers` | Kayıtlı sunucular |
 | `fleet_health` | Tüm sunucuların yük, çökmüş servis ve kök disk özeti (paralel) |
+| `cockpit_info` | Cockpit bileşeni, sürümü ve servis durumu. Panel ve `list_servers` için son ölçümü kaydeder. Sunucu testi de bu bilgileri yeniler. |
 | `server_info` | Hostname, OS sürümü, kernel, uptime |
 | `resource_usage` | Bellek, swap, yük, CPU, disk doluluğu |
 | `service_status` | Servis durumu ve son loglar |

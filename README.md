@@ -42,11 +42,13 @@ The gateway listens on port `7435`. Put a reverse proxy that terminates HTTPS (n
 
 ### Windows targets
 
-For a host running [Cockpit for Windows](https://github.com/bmericc/cockpit-for-windows), select **Operating system → Cockpit for Windows** when adding a server. Enter the Windows username and password. The default address is `https://HOST:9090`. Use a trusted certificate and enable TLS verification. The Windows port is experimental.
+For a host running [Cockpit for Windows](https://github.com/bmericc/cockpit-for-windows), select **Operating system → Windows** when adding a server. Enter the Windows username and password. The default address is `https://HOST:9090`. Use a trusted certificate and enable TLS verification. The Windows port is experimental.
 
 For an existing server, click **Test**. On a direct Cockpit connection, if `whoami` returns `DOMAIN\user`, the gateway verifies the operating system with PowerShell and saves the Windows selection. Subsequent checks use PowerShell directly.
 
-Supported tools are `server_info`, `resource_usage`, `network_info`, `fleet_health`, `service_status`, `service_action` and `run_remote_command`. Try `service_status` with the service name `Spooler`. Services support start, stop and restart. The actions `enable` and `disable` set the startup type to Automatic and Disabled respectively. Fleet health lists stopped services configured for automatic startup.
+Supported tools are `cockpit_info`, `server_info`, `resource_usage`, `network_info`, `fleet_health`, `service_status`, `top_processes`, `available_updates`, `firewall_status`, `read_logs`, `service_action` and `run_remote_command`. Try `service_status` with the service name `Spooler`. Services support start, stop and restart. The actions `enable` and `disable` set the startup type to Automatic and Disabled respectively. Fleet health lists stopped services configured for automatic startup.
+
+Windows Update uses the local catalog and may lag behind online results. Firewall status includes up to 100 enabled rules. If rule access fails, profiles and the error are returned. Logs cover System and Application. Use `unit` for an exact provider or event data match.
 
 Commands run through direct Cockpit connections in Windows PowerShell as the signed-in user. SSH fallback, `as_root`, `reload` and Linux-specific tools are unavailable. For a read-only smoke test with trusted TLS, set `COCKPIT_WINDOWS_TEST_URL`, `COCKPIT_WINDOWS_TEST_USER` and `COCKPIT_WINDOWS_TEST_PASSWORD`, then run `pytest tests/test_windows_real.py` from `public-gateway`.
 
@@ -172,6 +174,7 @@ Every tool output says which route was used: `"connection": {"via": "cockpit" | 
 | --- | --- |
 | `list_servers` | Registered servers |
 | `fleet_health` | Load, failed services and root disk summary of all servers (in parallel) |
+| `cockpit_info` | Cockpit component, version and service state. Updates the panel and `list_servers` cache. The server test also refreshes this data. |
 | `server_info` | Hostname, OS version, kernel, uptime |
 | `resource_usage` | Memory, swap, load, CPU, disk usage |
 | `service_status` | Service state and latest logs |

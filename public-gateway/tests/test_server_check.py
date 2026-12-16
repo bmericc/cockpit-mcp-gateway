@@ -197,11 +197,11 @@ def test_panel_detects_existing_windows_server(client, cockpit):
         assert cfg["last_check"]["ok"]
         assert cfg["platform"] == "windows"
         assert cfg["distro"]["id"] == "windows"
-    assert [cmd[0] for cmd in spawned(cockpit)] == ["whoami", "powershell.exe", "powershell.exe"]
+    assert [cmd[0] for cmd in spawned(cockpit)] == ["whoami"] + ["powershell.exe"] * 4
 
 
 def test_panel_explicit_windows_uses_only_powershell(client, cockpit):
     client.post("/servers", data=form(cockpit.url, platform="windows"), follow_redirects=False)
     client.post("/servers/srv/test", follow_redirects=False)
     assert storage.load_servers()["srv"]["last_check"]["ok"]
-    assert [cmd[0] for cmd in spawned(cockpit)] == ["powershell.exe", "powershell.exe"]
+    assert [cmd[0] for cmd in spawned(cockpit)] == ["powershell.exe"] * 4
