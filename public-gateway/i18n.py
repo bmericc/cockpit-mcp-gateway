@@ -333,6 +333,16 @@ TR = {
     "Delete {name}?": "{name} silinsin mi?",
     "No servers defined yet.": "Henüz tanımlı sunucu yok.",
     "No shared keys yet.": "Henüz ortak anahtar yok.",
+    "Add to servers": "Sunuculara ekle",
+    "Added to all servers.": "Tüm sunuculara eklendi.",
+    "{missing} of {total} servers do not have this key": "{total} sunucudan {missing} tanesinde bu anahtar yok",
+    "Under Add to servers, click a server to add the public key to its authorized_keys file.":
+        "Sunuculara ekle altından bir sunucuya tıklayarak açık anahtarı o sunucunun authorized_keys dosyasına ekleyebilirsiniz.",
+    "Not a valid SSH public key.": "Geçerli bir SSH açık anahtarı değil.",
+    "Could not write authorized_keys: {error}": "authorized_keys yazılamadı: {error}",
+    "Key '{name}' not found.": "'{name}' anahtarı bulunamadı.",
+    "Key '{name}' was not added to '{server}': {message}": "'{name}' anahtarı '{server}' sunucusuna eklenemedi: {message}",
+    "Key '{name}' added to '{server}' (user {user}).": "'{name}' anahtarı '{server}' sunucusuna eklendi (kullanıcı {user}).",
     "Welcome, {user}!": "Hoş geldiniz, {user}!",
     "MCP Gateway is active. MCP endpoint:": "MCP Gateway etkin. MCP adresi:",
     "For clients that only support the deprecated HTTP+SSE transport:":

@@ -2,6 +2,7 @@
 import asyncio
 import ipaddress
 import os
+import re
 import shlex
 import time
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -381,6 +382,35 @@ async def open_runner(cfg: Dict[str, Any]):
         if cockpit_error:
             raise SSHError(t("{error}\nSSH fallback also failed: {reason}", error=cockpit_error, reason=e)) from e
         raise
+
+PUBLIC_KEY_RE = re.compile(r"^(ssh-[a-z0-9]+|ecdsa-sha2-[a-z0-9]+|sk-[a-z0-9@.-]+) [A-Za-z0-9+/=]+( [^\r\n]*)?$")
+INSTALL_KEY_TIMEOUT = 30
+
+async def install_authorized_key(cfg: Dict[str, Any], public_key: str) -> Dict[str, Any]:
+    """Adds a public key to ~/.ssh/authorized_keys of the user the connection runs as (idempotent).
+
+    Uses the same Cockpit/SSH route as every other command. Returns {"ok", "user", "via", "message"}.
+    """
+    public_key = public_key.strip()
+    if not PUBLIC_KEY_RE.match(public_key):
+        return {"ok": False, "message": t("Not a valid SSH public key.")}
+    script = (
+        f"KEY={shlex.quote(public_key)}; umask 077; mkdir -p \"$HOME/.ssh\" && chmod 700 \"$HOME/.ssh\" && "
+        "touch \"$HOME/.ssh/authorized_keys\" && chmod 600 \"$HOME/.ssh/authorized_keys\" && "
+        "{ grep -qxF \"$KEY\" \"$HOME/.ssh/authorized_keys\" && echo present || "
+        "{ { [ -z \"$(tail -c1 \"$HOME/.ssh/authorized_keys\")\" ] || echo >> \"$HOME/.ssh/authorized_keys\"; } && "
+        "printf '%s\\n' \"$KEY\" >> \"$HOME/.ssh/authorized_keys\" && echo added; }; }"
+    )
+    try:
+        async with open_runner(cfg) as (run, info):
+            result = await run(script, timeout=INSTALL_KEY_TIMEOUT)
+    except (SSHError, cockpit_client.CockpitError) as e:
+        return {"ok": False, "message": str(e)}
+    out = {"user": result.user, "via": info.get("via")}
+    if result.exit_status != 0 or result.stdout.strip() not in ("added", "present"):
+        detail = (result.stderr or result.stdout or "").strip()[:200]
+        return {"ok": False, "message": t("Could not write authorized_keys: {error}", error=detail or result.exit_status), **out}
+    return {"ok": True, "added": result.stdout.strip() == "added", **out}
 
 CHECK_TIMEOUT = 10
 

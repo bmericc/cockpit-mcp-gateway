@@ -382,8 +382,8 @@ async def dashboard_page(request: Request, view: str, error: str = "", info: str
     rows = "".join(server_row(cfg) for cfg in server_items[(page - 1) * ITEMS_PER_PAGE:page * ITEMS_PER_PAGE]) or f"<tr><td colspan='7'>{t('No servers defined yet.')}</td></tr>"
     error_html = f"<div class='alert alert-danger'>{html.escape(error)}</div>" if error else ""
     info_html = f"<div class='alert alert-success'>{html.escape(info)}</div>" if info else ""
-    key_rows = "".join(shared_key_row(k) for k in key_items[(page - 1) * ITEMS_PER_PAGE:page * ITEMS_PER_PAGE]) or \
-        f"<tr><td colspan='4'>{t('No shared keys yet.')}</td></tr>"
+    key_rows = "".join(shared_key_row(k, server_items) for k in key_items[(page - 1) * ITEMS_PER_PAGE:page * ITEMS_PER_PAGE]) or \
+        f"<tr><td colspan='5'>{t('No shared keys yet.')}</td></tr>"
     add_note = t(
         "Saving with an existing name updates that server. If the password field is left empty, the current password is kept. "
         "Before saving, the gateway connects to the server to verify the details; if no connection can be made, nothing is saved.")
@@ -468,8 +468,9 @@ async def dashboard_page(request: Request, view: str, error: str = "", info: str
         <div class="page-heading"><div><h1>{t("Shared SSH Keys")}</h1><p>{t("Manage keys used by the SSH fallback")}</p></div></div>
         <div class="card mb-4" id="ssh-keys"><div class="card-header">{t("Shared SSH Keys")}</div><div class="card-body">
         <p class="note">{keys_note}</p>
+        <p class="note">{t("Under Add to servers, click a server to add the public key to its authorized_keys file.")}</p>
         <div class="table-responsive"><table class="table table-sm table-bordered table-hover align-middle bg-body">
-          <tr><th>{t("Name")}</th><th>{t("Type / fingerprint")}</th><th>{t("Public key (authorized_keys line)")}</th><th></th></tr>
+          <tr><th>{t("Name")}</th><th>{t("Type / fingerprint")}</th><th>{t("Public key (authorized_keys line)")}</th><th>{t("Add to servers")}</th><th></th></tr>
           {key_rows}
         </table></div>{page_controls("/ssh-keys", page, len(key_items))}
         <form class="add" method="post" action="/ssh-keys">
@@ -524,6 +525,8 @@ async def save_server(request: Request):
     cfg: Dict[str, Any] = {"name": name, "host": host, "port": port}
     if (existing.get("host"), existing.get("port", 22)) == (host, port) and existing.get("ssh_host_key"):
         cfg["ssh_host_key"] = existing["ssh_host_key"]
+    if existing.get("ssh_keys_installed") and existing.get("host") == host:
+        cfg["ssh_keys_installed"] = existing["ssh_keys_installed"]
     for key in ("user", "ssh_key_path", "cockpit_user"):
         if field(key):
             cfg[key] = field(key)
@@ -645,12 +648,31 @@ async def delete_server(name: str, request: Request):
               result=None if removed else t("Server not found."))
     return RedirectResponse(url="/", status_code=303)
 
-def shared_key_row(entry: Dict[str, Any]) -> str:
+def key_servers_html(entry: Dict[str, Any], servers: list[Dict[str, Any]]) -> str:
+    """Linux servers that do not have this key yet, each with a one-click add button."""
+    name = html.escape(entry["name"])
+    fingerprint = entry.get("fingerprint")
+    linux = [cfg for cfg in servers if cfg.get("platform") != "windows"]
+    missing = [cfg for cfg in linux if fingerprint not in cfg.get("ssh_keys_installed", [])]
+    if not linux:
+        return f"<span class='note'>{t('No servers defined yet.')}</span>"
+    if not missing:
+        return f"<span class='ok'>✓ {t('Added to all servers.')}</span>"
+    summary = t("{missing} of {total} servers do not have this key", missing=len(missing), total=len(linux))
+    buttons = "".join(
+        f"<form method='post' action='/ssh-keys/{name}/install/{html.escape(cfg['name'])}' class='mb-1'>{csrf_field()}"
+        f"<button class='btn btn-sm btn-outline-primary w-100 text-start'>＋ {html.escape(cfg['name'])} "
+        f"<span class='note'>{html.escape(cfg['host'])}</span></button></form>"
+        for cfg in missing)
+    return f"<details><summary>{summary}</summary><div class='mt-2'>{buttons}</div></details>"
+
+def shared_key_row(entry: Dict[str, Any], servers: list[Dict[str, Any]] | None = None) -> str:
     name = html.escape(entry["name"])
     return (
         f"<tr><td><b>{name}</b><br><span class='note'>{html.escape(entry.get('created', ''))}</span></td>"
         f"<td>{html.escape(entry.get('type', ''))}<br><span class='note'>{html.escape(entry.get('fingerprint', ''))}</span></td>"
         f"<td><textarea class='key form-control' rows='3' readonly onclick='this.select()'>{html.escape(entry.get('public', ''))}</textarea></td>"
+        f"<td>{key_servers_html(entry, servers or [])}</td>"
         f"<td><form method='post' action='/ssh-keys/{name}/delete' "
         f"onsubmit=\"return confirm('{t('Delete key {name}?', name=name)}')\">{csrf_field()}<button class='btn btn-sm btn-outline-danger'>{t('Delete')}</button></form></td></tr>"
     )
@@ -697,6 +719,32 @@ async def generate_shared_key(request: Request):
     storage.save_shared_keys(keys)
     audit_web(request, "ssh_key_generate", args={"name": name, "fingerprint": keys[name]["fingerprint"]})
     return _redirect_info(t("Key '{name}' generated. Add the public key to the authorized_keys file on the servers.", name=name), "/ssh-keys")
+
+@router.post("/ssh-keys/{name}/install/{server}")
+async def install_shared_key(name: str, server: str, request: Request):
+    if not await panel_user(request):
+        return forbidden()
+    entry = storage.load_shared_keys().get(name)
+    cfg = storage.load_servers().get(server)
+    if entry is None:
+        return _redirect_error(t("Key '{name}' not found.", name=name), "/ssh-keys")
+    if cfg is None or cfg.get("platform") == "windows":
+        return _redirect_error(t("'{name}' not found.", name=server), "/ssh-keys")
+    result = await connections.install_authorized_key(cfg, entry.get("public", ""))
+    audit_web(request, "ssh_key_install", "ok" if result["ok"] else "error", server=server,
+              args={"name": name, "fingerprint": entry.get("fingerprint")}, via=result.get("via"),
+              result=result.get("message") or ("added" if result.get("added") else "already present"))
+    if not result["ok"]:
+        return _redirect_error(t("Key '{name}' was not added to '{server}': {message}", name=name, server=server,
+                                 message=result["message"]), "/ssh-keys")
+    servers = storage.load_servers()
+    if server in servers:
+        installed = servers[server].setdefault("ssh_keys_installed", [])
+        if entry["fingerprint"] not in installed:
+            installed.append(entry["fingerprint"])
+        storage.save_servers(servers)
+    return _redirect_info(t("Key '{name}' added to '{server}' (user {user}).", name=name, server=server,
+                            user=result.get("user") or "?"), "/ssh-keys")
 
 @router.post("/ssh-keys/{name}/delete")
 async def delete_shared_key(name: str, request: Request):

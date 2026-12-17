@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- On the SSH Keys page, each key lists the Linux servers that do not have it yet. Clicking a server adds the public key to that server's `~/.ssh/authorized_keys` over the existing Cockpit or SSH connection. Adding twice does not duplicate the line.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added
