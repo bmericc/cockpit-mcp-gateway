@@ -383,34 +383,61 @@ async def open_runner(cfg: Dict[str, Any]):
             raise SSHError(t("{error}\nSSH fallback also failed: {reason}", error=cockpit_error, reason=e)) from e
         raise
 
-PUBLIC_KEY_RE = re.compile(r"^(ssh-[a-z0-9]+|ecdsa-sha2-[a-z0-9]+|sk-[a-z0-9@.-]+) [A-Za-z0-9+/=]+( [^\r\n]*)?$")
-INSTALL_KEY_TIMEOUT = 30
+PUBLIC_KEY_RE = re.compile(r"^(ssh-[a-z0-9]+|ecdsa-sha2-[a-z0-9]+|sk-[a-z0-9@.-]+) ([A-Za-z0-9+/=]+)( [^\r\n]*)?$")
+AUTHORIZED_KEY_TIMEOUT = 30
+
+def _key_blob(public_key: str) -> str | None:
+    """The base64 key material; a key counts as present whatever its comment or options are."""
+    match = PUBLIC_KEY_RE.match(public_key.strip())
+    return match.group(2) if match else None
+
+async def _run_key_script(cfg: Dict[str, Any], script: str) -> Dict[str, Any]:
+    try:
+        async with open_runner(cfg) as (run, info):
+            result = await run(script, timeout=AUTHORIZED_KEY_TIMEOUT)
+    except (SSHError, cockpit_client.CockpitError) as e:
+        return {"ok": False, "message": str(e)}
+    out = {"user": result.user, "via": info.get("via"), "output": result.stdout.strip()}
+    if result.exit_status != 0 or out["output"] not in ("added", "present", "missing"):
+        detail = (result.stderr or result.stdout or "").strip()[:200]
+        return {"ok": False, "message": t("Could not read or write authorized_keys: {error}", error=detail or result.exit_status), **out}
+    return {"ok": True, **out}
+
+async def check_authorized_key(cfg: Dict[str, Any], public_key: str) -> Dict[str, Any]:
+    """Looks (read-only) for the key in ~/.ssh/authorized_keys of the user the connection runs as.
+
+    Returns {"ok", "present", "user", "via"} or {"ok": False, "message"}.
+    """
+    blob = _key_blob(public_key)
+    if blob is None:
+        return {"ok": False, "message": t("Not a valid SSH public key.")}
+    script = (f"grep -qF {shlex.quote(blob)} \"$HOME/.ssh/authorized_keys\" 2>/dev/null && echo present || echo missing")
+    result = await _run_key_script(cfg, script)
+    if result["ok"]:
+        result["present"] = result["output"] == "present"
+    return result
 
 async def install_authorized_key(cfg: Dict[str, Any], public_key: str) -> Dict[str, Any]:
     """Adds a public key to ~/.ssh/authorized_keys of the user the connection runs as (idempotent).
 
-    Uses the same Cockpit/SSH route as every other command. Returns {"ok", "user", "via", "message"}.
+    Uses the same Cockpit/SSH route as every other command. Returns {"ok", "added", "user", "via"}.
     """
     public_key = public_key.strip()
-    if not PUBLIC_KEY_RE.match(public_key):
+    blob = _key_blob(public_key)
+    if blob is None:
         return {"ok": False, "message": t("Not a valid SSH public key.")}
+    file = "\"$HOME/.ssh/authorized_keys\""
     script = (
         f"KEY={shlex.quote(public_key)}; umask 077; mkdir -p \"$HOME/.ssh\" && chmod 700 \"$HOME/.ssh\" && "
-        "touch \"$HOME/.ssh/authorized_keys\" && chmod 600 \"$HOME/.ssh/authorized_keys\" && "
-        "{ grep -qxF \"$KEY\" \"$HOME/.ssh/authorized_keys\" && echo present || "
-        "{ { [ -z \"$(tail -c1 \"$HOME/.ssh/authorized_keys\")\" ] || echo >> \"$HOME/.ssh/authorized_keys\"; } && "
-        "printf '%s\\n' \"$KEY\" >> \"$HOME/.ssh/authorized_keys\" && echo added; }; }"
+        f"touch {file} && chmod 600 {file} && "
+        f"{{ grep -qF {shlex.quote(blob)} {file} && echo present || "
+        f"{{ {{ [ -z \"$(tail -c1 {file})\" ] || echo >> {file}; }} && "
+        f"printf '%s\\n' \"$KEY\" >> {file} && echo added; }}; }}"
     )
-    try:
-        async with open_runner(cfg) as (run, info):
-            result = await run(script, timeout=INSTALL_KEY_TIMEOUT)
-    except (SSHError, cockpit_client.CockpitError) as e:
-        return {"ok": False, "message": str(e)}
-    out = {"user": result.user, "via": info.get("via")}
-    if result.exit_status != 0 or result.stdout.strip() not in ("added", "present"):
-        detail = (result.stderr or result.stdout or "").strip()[:200]
-        return {"ok": False, "message": t("Could not write authorized_keys: {error}", error=detail or result.exit_status), **out}
-    return {"ok": True, "added": result.stdout.strip() == "added", **out}
+    result = await _run_key_script(cfg, script)
+    if result["ok"]:
+        result["added"] = result["output"] == "added"
+    return result
 
 CHECK_TIMEOUT = 10
 

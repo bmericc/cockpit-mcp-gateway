@@ -29,7 +29,7 @@ def new_key():
 
 def test_generate_key(client, shared_keys_file):
     resp = client.post("/ssh-keys/generate", data={"name": "ortak"}, follow_redirects=False)
-    assert "info=" in resp.headers["location"]
+    assert "alert-success" in client.get(resp.headers["location"]).text
     entry = storage.load_shared_keys()["ortak"]
     assert entry["type"] == "ssh-ed25519"
     assert entry["public"].startswith("ssh-ed25519 ")
@@ -63,7 +63,7 @@ def test_add_pasted_key(client):
     key = new_key()
     resp = client.post("/ssh-keys", data={"name": "yapistirilan", "private_key": key.export_private_key().decode()},
                        follow_redirects=False)
-    assert "info=" in resp.headers["location"]
+    assert "alert-success" in client.get(resp.headers["location"]).text
     assert storage.load_shared_keys()["yapistirilan"]["fingerprint"] == key.get_fingerprint()
 
 
@@ -93,7 +93,7 @@ def test_add_invalid_key(client, private_key):
 
 def test_invalid_key_name(client):
     resp = client.post("/ssh-keys/generate", data={"name": "kötü ad"}, follow_redirects=False)
-    assert "error=" in resp.headers["location"]
+    assert "alert-danger" in client.get(resp.headers["location"]).text
     assert storage.load_shared_keys() == {}
 
 

@@ -84,7 +84,7 @@ class SSHConn:
 
 def test_save_with_correct_cockpit_credentials(cockpit, client):
     resp = client.post("/servers", data=form(cockpit.url), follow_redirects=False)
-    assert "info=" in resp.headers["location"]
+    assert "alert-success" in client.get(resp.headers["location"]).text
     cfg = storage.load_servers()["srv"]
     assert cfg["last_check"]["ok"] is True
     assert cfg["last_check"]["via"] == "cockpit"
@@ -95,9 +95,8 @@ def test_save_with_correct_cockpit_credentials(cockpit, client):
 
 def test_wrong_cockpit_password_is_not_saved(cockpit, client, ssh_dirs):
     resp = client.post("/servers", data=form(cockpit.url, password=WRONG_PASSWORD), follow_redirects=False)
-    location = resp.headers["location"]
-    assert "error=" in location
-    page = client.get(location).text
+    page = client.get(resp.headers["location"]).text
+    assert "alert-danger" in page
     assert "was not saved" in page
     assert "login rejected" in page
     assert storage.load_servers() == {}
@@ -105,8 +104,9 @@ def test_wrong_cockpit_password_is_not_saved(cockpit, client, ssh_dirs):
 
 def test_unreachable_cockpit_is_not_saved(client, ssh_dirs):
     resp = client.post("/servers", data=form("http://127.0.0.1:1"), follow_redirects=False)
-    assert "error=" in resp.headers["location"]
-    assert "Could not connect" in client.get(resp.headers["location"]).text
+    page = client.get(resp.headers["location"]).text
+    assert "alert-danger" in page
+    assert "Could not connect" in page
     assert storage.load_servers() == {}
 
 
@@ -119,7 +119,7 @@ def test_skip_check_clears_previous_status(cockpit, client, servers_file):
 def test_skip_check_saves_without_connecting(cockpit, client):
     resp = client.post("/servers", data=form(cockpit.url, password=WRONG_PASSWORD, skip_check="on"),
                        follow_redirects=False)
-    assert "info=" in resp.headers["location"]
+    assert "alert-success" in client.get(resp.headers["location"]).text
     assert "srv" in storage.load_servers()
     assert cockpit.fake.logins == []
     assert "Not tested" in client.get("/").text
@@ -135,7 +135,7 @@ def test_ssh_only_server_checked_over_ssh(client, monkeypatch, ssh_dirs):
 
     monkeypatch.setattr(connections.asyncssh, "connect", connect)
     resp = client.post("/servers", data={"name": "srv", "host": "10.0.0.1", "port": "22"}, follow_redirects=False)
-    assert "info=" in resp.headers["location"]
+    assert "alert-success" in client.get(resp.headers["location"]).text
     assert storage.load_servers()["srv"]["last_check"]["via"] == "ssh"
     # Bağlantı kurulumu da zaman aşımıyla sınırlı
     assert seen[0]["connect_timeout"] == connections.CHECK_TIMEOUT
@@ -157,7 +157,7 @@ def test_test_button_updates_status(cockpit, client, servers_file, ssh_dirs):
     servers_file({"srv": {"name": "srv", "host": "127.0.0.1", "cockpit_url": cockpit.url,
                           "cockpit_user": "admin", "cockpit_password": storage.encrypt_secret(WRONG_PASSWORD)}})
     resp = client.post("/servers/srv/test", follow_redirects=False)
-    assert "error=" in resp.headers["location"]
+    assert "alert-danger" in client.get(resp.headers["location"]).text
     assert storage.load_servers()["srv"]["last_check"]["ok"] is False
     assert "✗" in client.get("/").text
 
@@ -165,7 +165,7 @@ def test_test_button_updates_status(cockpit, client, servers_file, ssh_dirs):
     cfg["srv"]["cockpit_password"] = storage.encrypt_secret(PASSWORD)
     servers_file(cfg)
     resp = client.post("/servers/srv/test", follow_redirects=False)
-    assert "info=" in resp.headers["location"]
+    assert "alert-success" in client.get(resp.headers["location"]).text
     assert storage.load_servers()["srv"]["last_check"]["ok"] is True
 
 

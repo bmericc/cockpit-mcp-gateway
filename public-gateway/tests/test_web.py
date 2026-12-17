@@ -121,7 +121,7 @@ def test_update_keeps_password_when_blank(admin_client):
 
 def test_cockpit_user_requires_password(admin_client):
     resp = admin_client.post("/servers", data=add_form(cockpit_password=""), follow_redirects=False)
-    assert "error=" in resp.headers["location"]
+    assert "alert-danger" in admin_client.get(resp.headers["location"]).text
     assert storage.load_servers() == {}
 
 
@@ -137,7 +137,7 @@ def test_ssh_only_server(admin_client):
 ])
 def test_add_server_validation(admin_client, field, value):
     resp = admin_client.post("/servers", data=add_form(**{field: value}), follow_redirects=False)
-    assert "error=" in resp.headers["location"]
+    assert "alert-danger" in admin_client.get(resp.headers["location"]).text
     assert storage.load_servers() == {}
 
 
@@ -208,3 +208,17 @@ def test_windows_server_requires_cockpit(admin_client):
     assert not connections.needs_distro(cfg)
     assert "connection" not in cfg["cockpit_info"]
     assert "Cockpit.Windows.Ws 1.2.3" in admin_client.get("/").text
+
+
+def test_messages_are_flashed_not_put_in_the_url(admin_client):
+    resp = admin_client.post("/servers", data=add_form(host="a b"), follow_redirects=False)
+    assert resp.headers["location"] == "/servers/new"
+    first = admin_client.get("/servers/new").text
+    assert "Invalid host" in first and "alert-danger" in first
+    # Tek kullanımlık: yenilenince kaybolur
+    assert "Invalid host" not in admin_client.get("/servers/new").text
+
+
+def test_forged_message_in_url_is_ignored(admin_client):
+    page = admin_client.get("/?error=Your+password+expired&info=Call+555").text
+    assert "Your password expired" not in page and "Call 555" not in page

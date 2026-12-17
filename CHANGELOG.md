@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Panel messages (success and error notices) are now kept in the session and shown once after the redirect instead of travelling in the URL (`?error=...`). They no longer end up in history or proxy logs, and a crafted link cannot show a forged notice.
+- Adding a shared SSH key to servers now happens in a window on the SSH Keys page. When the window opens the gateway looks in each Linux server's `authorized_keys`, shows which servers have the key, and adds it to one server or to all that lack it.
+- The page policy allows the panel to call its own address (`connect-src 'self'`) so the window can update in place.
+
+### Fixed
+
+- Servers that already had the shared key (for example added by hand) were listed as missing it, because the panel only remembered keys it had added itself. The key is now looked up on the server, whatever its comment or options are.
+- Adding a key no longer appends it to a line when `authorized_keys` does not end with a newline, and no longer adds a second copy of a key that is already there with another comment.
+
 ## [1.2.1] - 2026-12-17
 
 ### Added

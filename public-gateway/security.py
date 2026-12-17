@@ -16,7 +16,7 @@ SECRET_PLACEHOLDERS = ("gizli-anahtar", "a_very_secure_and_random_string", "xxx-
 # form-action bilerek yok: /oauth/login, MCP istemcisinin adresine yönlendirir ve tarayıcılar
 # form yönlendirmesini de form-action ile sınırlar. Panelde satır içi stil ve olay nitelikleri var.
 HTML_CSP = ("default-src 'none'; script-src https://cdn.jsdelivr.net 'unsafe-inline'; "
-            "style-src https://cdn.jsdelivr.net 'unsafe-inline'; img-src data:; "
+            "style-src https://cdn.jsdelivr.net 'unsafe-inline'; img-src data:; connect-src 'self'; "
             "base-uri 'none'; frame-ancestors 'none'")
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",

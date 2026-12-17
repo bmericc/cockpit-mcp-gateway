@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 import asyncssh
 from fastapi import APIRouter
 from fastapi import Request, Query
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 import access
 import audit_log
@@ -355,24 +355,25 @@ def page_controls(path: str, page: int, total: int) -> str:
 
 
 @router.get("/", response_class=HTMLResponse)
-async def index(request: Request, error: str = "", info: str = "", page: int = 1):
-    return await dashboard_page(request, "servers", error, info, page)
+async def index(request: Request, page: int = 1):
+    return await dashboard_page(request, "servers", page)
 
 
 @router.get("/servers/new", response_class=HTMLResponse)
-async def server_form_page(request: Request, error: str = "", info: str = ""):
-    return await dashboard_page(request, "server-form", error, info)
+async def server_form_page(request: Request):
+    return await dashboard_page(request, "server-form")
 
 
 @router.get("/ssh-keys", response_class=HTMLResponse)
-async def ssh_keys_page(request: Request, page: int = 1, error: str = "", info: str = ""):
-    return await dashboard_page(request, "ssh-keys", error, info, page)
+async def ssh_keys_page(request: Request, page: int = 1):
+    return await dashboard_page(request, "ssh-keys", page)
 
 
-async def dashboard_page(request: Request, view: str, error: str = "", info: str = "", page: int = 1):
+async def dashboard_page(request: Request, view: str, page: int = 1):
     username = current_user(request)
     if not username:
         return RedirectResponse(url="/login", status_code=303)
+    error, info = take_flash(request)
 
     servers = storage.load_servers()
     server_items = list(servers.values())
@@ -487,16 +488,36 @@ async def dashboard_page(request: Request, view: str, error: str = "", info: str
           <span></span><button type="submit" class="btn btn-outline-primary">{t("Generate Ed25519 key")}</button>
         </form>
         </div></div>
+        {KEY_MODAL_SCRIPT}
     """
     content = {"servers": overview + server_list, "server-form": server_form, "ssh-keys": keys_section}[view]
     title = {"servers": t("Servers"), "server-form": t("Add / Update Server"), "ssh-keys": t("SSH Keys")}[view]
     return render_page(title, info_html + error_html + content, user=username, active=view)
 
-def _redirect_error(message: str, path: str = "/") -> RedirectResponse:
-    return RedirectResponse(url=path + "?" + urlencode({"error": message}), status_code=303)
+FLASH_MAX_LENGTH = 600
 
-def _redirect_info(message: str, path: str = "/") -> RedirectResponse:
-    return RedirectResponse(url=path + "?" + urlencode({"info": message}), status_code=303)
+def _flash(request: Request, kind: str, message: str, path: str) -> RedirectResponse:
+    """Stores a one-time message in the session and redirects (Post/Redirect/Get).
+
+    The message is shown once by the next page and never travels in the URL, so it does not end
+    up in history or proxy logs and a crafted link cannot show a forged notice.
+    """
+    request.session["flash"] = {"kind": kind, "message": str(message)[:FLASH_MAX_LENGTH]}
+    return RedirectResponse(url=path, status_code=303)
+
+def _redirect_error(request: Request, message: str, path: str = "/") -> RedirectResponse:
+    return _flash(request, "error", message, path)
+
+def _redirect_info(request: Request, message: str, path: str = "/") -> RedirectResponse:
+    return _flash(request, "info", message, path)
+
+def take_flash(request: Request) -> tuple[str, str]:
+    """(error, info) of the pending one-time message; it is removed from the session."""
+    flash = request.session.pop("flash", None)
+    if not isinstance(flash, dict):
+        return "", ""
+    message = str(flash.get("message") or "")
+    return (message, "") if flash.get("kind") == "error" else ("", message)
 
 @router.post("/servers")
 async def save_server(request: Request):
@@ -507,18 +528,18 @@ async def save_server(request: Request):
 
     name, host = field("name"), field("host")
     if not SERVER_NAME_RE.match(name):
-        return _redirect_error(t("The server name may only contain letters, digits, dots, underscores and hyphens."), "/servers/new")
+        return _redirect_error(request, t("The server name may only contain letters, digits, dots, underscores and hyphens."), "/servers/new")
     if not HOST_RE.match(host):
-        return _redirect_error(t("Invalid host."), "/servers/new")
+        return _redirect_error(request, t("Invalid host."), "/servers/new")
     try:
         port = int(field("port") or 22)
         if not 1 <= port <= 65535:
             raise ValueError
     except ValueError:
-        return _redirect_error(t("Invalid SSH port."), "/servers/new")
+        return _redirect_error(request, t("Invalid SSH port."), "/servers/new")
     cockpit_url_value = field("cockpit_url")
     if cockpit_url_value and not re.match(r"^https?://[^\s/]+(:\d+)?/?$", cockpit_url_value):
-        return _redirect_error(t("The Cockpit address must look like https://host:9090."), "/servers/new")
+        return _redirect_error(request, t("The Cockpit address must look like https://host:9090."), "/servers/new")
 
     servers = storage.load_servers()
     existing = servers.get(name, {})
@@ -532,7 +553,7 @@ async def save_server(request: Request):
             cfg[key] = field(key)
     if field("platform") == "windows":
         if not cfg.get("cockpit_user"):
-            return _redirect_error(t("Windows requires a Cockpit login."), "/servers/new")
+            return _redirect_error(request, t("Windows requires a Cockpit login."), "/servers/new")
         cfg["platform"] = "windows"
         cfg["distro"] = {"id": "windows", "name": "Windows"}
     if cockpit_url_value:
@@ -550,7 +571,7 @@ async def save_server(request: Request):
         try:
             outbound_proxy.parse_proxy(proxy_value)
         except ValueError as e:
-            return _redirect_error(t("Invalid proxy: {error}", error=e), "/servers/new")
+            return _redirect_error(request, t("Invalid proxy: {error}", error=e), "/servers/new")
         cfg["proxy"] = storage.encrypt_secret(proxy_value)
 
     if cfg.get("cockpit_user"):
@@ -560,20 +581,20 @@ async def save_server(request: Request):
         elif existing.get("cockpit_password"):
             cfg["cockpit_password"] = existing["cockpit_password"]
         else:
-            return _redirect_error(t("A password is required for the Cockpit user."), "/servers/new")
+            return _redirect_error(request, t("A password is required for the Cockpit user."), "/servers/new")
 
     if form.get("skip_check"):
         # Bilgiler test edilmedi: eski (başka ayarlara ait olabilecek) durum gösterilmesin
         servers[name] = cfg
         storage.save_servers(servers)
         audit_web(request, "server_save", server=name, args=connections.public_server(cfg), result=t("Saved without a connection test."))
-        return _redirect_info(t("'{name}' saved without a connection test.", name=name))
+        return _redirect_info(request, t("'{name}' saved without a connection test.", name=name))
 
     check = await connections.check_server(cfg)
     audit_web(request, "server_save", "ok" if check["ok"] else "error", server=name, args=connections.public_server(cfg),
               via=check.get("via"), result=check["message"])
     if not check["ok"]:
-        return _redirect_error(t("'{name}' was not saved, could not connect: {message}", name=name, message=check["message"]), "/servers/new")
+        return _redirect_error(request, t("'{name}' was not saved, could not connect: {message}", name=name, message=check["message"]), "/servers/new")
     cfg["last_check"] = check
     if meta := await connections.probe_cockpit_info(cfg):
         cfg["cockpit_info"] = {k: v for k, v in meta.items() if k != "connection"}
@@ -584,8 +605,8 @@ async def save_server(request: Request):
     servers[name] = cfg
     storage.save_servers(servers)
     if check.get("warning"):
-        return _redirect_error(t("'{name}' saved.", name=name) + " " + check["message"])
-    return _redirect_info(t("'{name}' saved.", name=name) + " " + check["message"])
+        return _redirect_error(request, t("'{name}' saved.", name=name) + " " + check["message"])
+    return _redirect_info(request, t("'{name}' saved.", name=name) + " " + check["message"])
 
 @router.post("/public-ip/refresh")
 async def refresh_public_ip(request: Request):
@@ -597,8 +618,8 @@ async def refresh_public_ip(request: Request):
     found = ", ".join(ip for ip in ips.values() if ip)
     audit_web(request, "public_ip_refresh", "ok" if found else "error", result=found)
     if found:
-        return _redirect_info(t("Public IP address: {ips}", ips=found))
-    return _redirect_error(t("The public IP address could not be determined."))
+        return _redirect_info(request, t("Public IP address: {ips}", ips=found))
+    return _redirect_error(request, t("The public IP address could not be determined."))
 
 @router.post("/servers/{name}/test")
 async def test_server(name: str, request: Request):
@@ -606,7 +627,7 @@ async def test_server(name: str, request: Request):
         return forbidden()
     cfg = storage.load_servers().get(name)
     if cfg is None:
-        return _redirect_error(t("'{name}' not found.", name=name))
+        return _redirect_error(request, t("'{name}' not found.", name=name))
     check = await connections.check_server(cfg)
     audit_web(request, "server_test", "ok" if check["ok"] else "error", server=name,
               via=check.get("via"), result=check["message"])
@@ -622,8 +643,8 @@ async def test_server(name: str, request: Request):
             servers[name]["distro"] = distro
         storage.save_servers(servers)
     if check["ok"] and not check.get("warning"):
-        return _redirect_info(f"'{name}': {check['message']}")
-    return _redirect_error(f"'{name}': {check['message']}")
+        return _redirect_info(request, f"'{name}': {check['message']}")
+    return _redirect_error(request, f"'{name}': {check['message']}")
 
 @router.post("/servers/{name}/forget-host-key")
 async def forget_host_key(name: str, request: Request):
@@ -631,11 +652,11 @@ async def forget_host_key(name: str, request: Request):
         return forbidden()
     servers = storage.load_servers()
     if name not in servers:
-        return _redirect_error(t("'{name}' not found.", name=name))
+        return _redirect_error(request, t("'{name}' not found.", name=name))
     servers[name].pop("ssh_host_key", None)
     storage.save_servers(servers)
     audit_web(request, "ssh_host_key_forget", server=name)
-    return _redirect_info(t("Host key of '{name}' forgotten; the next SSH connection stores the new key.", name=name))
+    return _redirect_info(request, t("Host key of '{name}' forgotten; the next SSH connection stores the new key.", name=name))
 
 @router.post("/servers/{name}/delete")
 async def delete_server(name: str, request: Request):
@@ -649,22 +670,101 @@ async def delete_server(name: str, request: Request):
     return RedirectResponse(url="/", status_code=303)
 
 def key_servers_html(entry: Dict[str, Any], servers: list[Dict[str, Any]]) -> str:
-    """Linux servers that do not have this key yet, each with a one-click add button."""
+    """Button that opens the modal where the key is checked on and added to the servers."""
     name = html.escape(entry["name"])
     fingerprint = entry.get("fingerprint")
     linux = [cfg for cfg in servers if cfg.get("platform") != "windows"]
-    missing = [cfg for cfg in linux if fingerprint not in cfg.get("ssh_keys_installed", [])]
     if not linux:
         return f"<span class='note'>{t('No servers defined yet.')}</span>"
-    if not missing:
-        return f"<span class='ok'>✓ {t('Added to all servers.')}</span>"
-    summary = t("{missing} of {total} servers do not have this key", missing=len(missing), total=len(linux))
-    buttons = "".join(
-        f"<form method='post' action='/ssh-keys/{name}/install/{html.escape(cfg['name'])}' class='mb-1'>{csrf_field()}"
-        f"<button class='btn btn-sm btn-outline-primary w-100 text-start'>＋ {html.escape(cfg['name'])} "
-        f"<span class='note'>{html.escape(cfg['host'])}</span></button></form>"
-        for cfg in missing)
-    return f"<details><summary>{summary}</summary><div class='mt-2'>{buttons}</div></details>"
+    known = [cfg for cfg in linux if fingerprint in cfg.get("ssh_keys_installed", [])]
+    badge = f"<span class='note d-block mt-1'>{t('{count} of {total} servers have this key', count=len(known), total=len(linux))}</span>"
+    rows = "".join(
+        f"<tr data-server='{html.escape(cfg['name'])}' data-state='{'present' if cfg in known else 'unknown'}'>"
+        f"<td><b>{html.escape(cfg['name'])}</b><br><span class='note'>{html.escape(cfg['host'])}</span></td>"
+        f"<td class='state'></td>"
+        f"<td class='text-end'><button type='button' class='btn btn-sm btn-primary add' hidden>{t('Add')}</button></td></tr>"
+        for cfg in linux)
+    modal_id = f"keymodal-{name}"
+    return f"""
+      <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#{modal_id}">{t("Add to servers")}</button>{badge}
+      <div class="modal fade key-modal" id="{modal_id}" tabindex="-1" aria-labelledby="{modal_id}-title" aria-hidden="true"
+           data-key="{name}" data-check-url="/ssh-keys/{name}/check/" data-install-url="/ssh-keys/{name}/install/"
+           data-t-present="{html.escape(t('Has the key'))}" data-t-missing="{html.escape(t('Does not have the key'))}"
+           data-t-checking="{html.escape(t('Checking…'))}" data-t-adding="{html.escape(t('Adding…'))}"
+           data-t-added="{html.escape(t('Added'))}" data-t-unknown="{html.escape(t('Not checked'))}"
+           data-t-failed="{html.escape(t('Request failed'))}">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+          <div class="modal-header"><h2 class="modal-title h5" id="{modal_id}-title">{t("Add key '{name}' to servers", name=name)}</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{t('Close')}"></button></div>
+          <div class="modal-body">
+            {csrf_field()}
+            <p class="note">{t("The servers are checked when this window opens. Adding the key writes to ~/.ssh/authorized_keys of the user the gateway connects as.")}</p>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+              <thead><tr><th>{t("Name")}</th><th>{t("Connection status")}</th><th></th></tr></thead>
+              <tbody>{rows}</tbody>
+            </table></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary recheck">{t("Check again")}</button>
+            <button type="button" class="btn btn-primary add-all" disabled>{t("Add to all that lack it")}</button>
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{t("Close")}</button>
+          </div>
+        </div></div>
+      </div>"""
+
+KEY_MODAL_SCRIPT = """<script>
+(function () {
+  function post(url, token) {
+    return fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Accept': 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded'}, body: 'csrf=' + encodeURIComponent(token)})
+      .then(function (r) { return r.json(); });
+  }
+  document.querySelectorAll('.key-modal').forEach(function (modal) {
+    var token = modal.querySelector('input[name=csrf]').value;
+    var label = function (k) { return modal.dataset['t' + k.charAt(0).toUpperCase() + k.slice(1)]; };
+    function setState(row, state, message) {
+      row.dataset.state = state;
+      var cell = row.querySelector('.state'), add = row.querySelector('.add');
+      var texts = {present: '✓ ' + label('present'), added: '✓ ' + label('added'), missing: '✗ ' + label('missing'),
+                   checking: '… ' + label('checking'), adding: '… ' + label('adding'), unknown: label('unknown'),
+                   error: '⚠ ' + (message || label('failed'))};
+      cell.textContent = texts[state] || state;
+      cell.className = 'state ' + ({present: 'ok', added: 'ok', missing: 'warn', error: 'err'}[state] || 'note');
+      add.hidden = !(state === 'missing' || state === 'error');
+      add.disabled = false;
+      modal.querySelector('.add-all').disabled = !modal.querySelector('tr[data-state=missing]');
+    }
+    function call(row, base, busy) {
+      setState(row, busy);
+      return post(base + encodeURIComponent(row.dataset.server), token).then(function (r) {
+        if (r.ok === false) { setState(row, 'error', r.message); } else { setState(row, r.state); }
+      }).catch(function () { setState(row, 'error'); });
+    }
+    function checkAll() {
+      var rows = Array.from(modal.querySelectorAll('tr[data-server]')), next = 0;
+      function worker() {
+        if (next >= rows.length) { return Promise.resolve(); }
+        return call(rows[next++], modal.dataset.checkUrl, 'checking').then(worker);
+      }
+      return Promise.all([worker(), worker(), worker(), worker()]);
+    }
+    modal.addEventListener('shown.bs.modal', checkAll);
+    modal.querySelector('.recheck').addEventListener('click', checkAll);
+    modal.querySelectorAll('.add').forEach(function (button) {
+      button.addEventListener('click', function () {
+        button.disabled = true;
+        call(button.closest('tr'), modal.dataset.installUrl, 'adding');
+      });
+    });
+    modal.querySelector('.add-all').addEventListener('click', function () {
+      var rows = Array.from(modal.querySelectorAll('tr[data-state=missing]'));
+      this.disabled = true;
+      rows.reduce(function (chain, row) { return chain.then(function () { return call(row, modal.dataset.installUrl, 'adding'); }); }, Promise.resolve());
+    });
+    modal.querySelectorAll('tr[data-server]').forEach(function (row) { setState(row, row.dataset.state); });
+  });
+})();
+</script>"""
 
 def shared_key_row(entry: Dict[str, Any], servers: list[Dict[str, Any]] | None = None) -> str:
     name = html.escape(entry["name"])
@@ -688,20 +788,20 @@ async def add_shared_key(request: Request):
     form = await request.form()
     name = _key_name(form)
     if not name:
-        return _redirect_error(t("The key name may only contain letters, digits, dots, underscores and hyphens."), "/ssh-keys")
+        return _redirect_error(request, t("The key name may only contain letters, digits, dots, underscores and hyphens."), "/ssh-keys")
     keys = storage.load_shared_keys()
     if name in keys:
         # Eski açık anahtar sunuculara dağıtılmış olabilir; yanlışlıkla üzerine yazılmasın
-        return _redirect_error(t("A key named '{name}' already exists. Delete it first to replace it.", name=name), "/ssh-keys")
+        return _redirect_error(request, t("A key named '{name}' already exists. Delete it first to replace it.", name=name), "/ssh-keys")
     try:
         entry = storage.import_shared_key(name, form.get("private_key") or "", form.get("passphrase") or "")
     except ValueError as e:
         audit_web(request, "ssh_key_add", "error", args={"name": name}, result=str(e))
-        return _redirect_error(t("Key not added: {error}", error=e), "/ssh-keys")
+        return _redirect_error(request, t("Key not added: {error}", error=e), "/ssh-keys")
     keys[name] = entry
     storage.save_shared_keys(keys)
     audit_web(request, "ssh_key_add", args={"name": name, "fingerprint": entry["fingerprint"]})
-    return _redirect_info(t("Key '{name}' added ({fingerprint}).", name=name, fingerprint=entry["fingerprint"]), "/ssh-keys")
+    return _redirect_info(request, t("Key '{name}' added ({fingerprint}).", name=name, fingerprint=entry["fingerprint"]), "/ssh-keys")
 
 @router.post("/ssh-keys/generate")
 async def generate_shared_key(request: Request):
@@ -710,41 +810,79 @@ async def generate_shared_key(request: Request):
     form = await request.form()
     name = _key_name(form)
     if not name:
-        return _redirect_error(t("The key name may only contain letters, digits, dots, underscores and hyphens."), "/ssh-keys")
+        return _redirect_error(request, t("The key name may only contain letters, digits, dots, underscores and hyphens."), "/ssh-keys")
     keys = storage.load_shared_keys()
     if name in keys:
-        return _redirect_error(t("A key named '{name}' already exists.", name=name), "/ssh-keys")
+        return _redirect_error(request, t("A key named '{name}' already exists.", name=name), "/ssh-keys")
     key = asyncssh.generate_private_key("ssh-ed25519", comment=f"cockpit-mcp-gateway:{name}")
     keys[name] = storage.shared_key_entry(name, key)
     storage.save_shared_keys(keys)
     audit_web(request, "ssh_key_generate", args={"name": name, "fingerprint": keys[name]["fingerprint"]})
-    return _redirect_info(t("Key '{name}' generated. Add the public key to the authorized_keys file on the servers.", name=name), "/ssh-keys")
+    return _redirect_info(request, t("Key '{name}' generated. Add the public key to the authorized_keys file on the servers.", name=name), "/ssh-keys")
+
+def _wants_json(request: Request) -> bool:
+    return "application/json" in request.headers.get("accept", "")
+
+def _remember_key_state(server: str, fingerprint: str, present: bool) -> None:
+    """Keeps the panel's record in line with what was seen on the server."""
+    servers = storage.load_servers()
+    if server not in servers:
+        return
+    installed = servers[server].get("ssh_keys_installed", [])
+    if present and fingerprint not in installed:
+        installed.append(fingerprint)
+    elif not present and fingerprint in installed:
+        installed.remove(fingerprint)
+    else:
+        return
+    servers[server]["ssh_keys_installed"] = installed
+    storage.save_servers(servers)
+
+def _key_and_server(name: str, server: str) -> tuple[Dict[str, Any] | None, Dict[str, Any] | None]:
+    entry = storage.load_shared_keys().get(name)
+    cfg = storage.load_servers().get(server)
+    if cfg is not None and cfg.get("platform") == "windows":
+        cfg = None
+    return entry, cfg
+
+@router.post("/ssh-keys/{name}/check/{server}")
+async def check_shared_key(name: str, server: str, request: Request):
+    """Read-only: does the server's authorized_keys already contain this key? (JSON)"""
+    if not await panel_user(request):
+        return JSONResponse({"ok": False, "message": t("Access denied")}, status_code=403)
+    entry, cfg = _key_and_server(name, server)
+    if entry is None or cfg is None:
+        return JSONResponse({"ok": False, "message": t("'{name}' not found.", name=server)}, status_code=404)
+    result = await connections.check_authorized_key(cfg, entry.get("public", ""))
+    if not result["ok"]:
+        return JSONResponse({"ok": False, "message": result["message"]})
+    _remember_key_state(server, entry["fingerprint"], result["present"])
+    return JSONResponse({"ok": True, "state": "present" if result["present"] else "missing"})
 
 @router.post("/ssh-keys/{name}/install/{server}")
 async def install_shared_key(name: str, server: str, request: Request):
     if not await panel_user(request):
-        return forbidden()
-    entry = storage.load_shared_keys().get(name)
-    cfg = storage.load_servers().get(server)
-    if entry is None:
-        return _redirect_error(t("Key '{name}' not found.", name=name), "/ssh-keys")
-    if cfg is None or cfg.get("platform") == "windows":
-        return _redirect_error(t("'{name}' not found.", name=server), "/ssh-keys")
+        return JSONResponse({"ok": False, "message": t("Access denied")}, status_code=403) if _wants_json(request) else forbidden()
+    entry, cfg = _key_and_server(name, server)
+    if entry is None or cfg is None:
+        message = t("Key '{name}' not found.", name=name) if entry is None else t("'{name}' not found.", name=server)
+        if _wants_json(request):
+            return JSONResponse({"ok": False, "message": message}, status_code=404)
+        return _redirect_error(request, message, "/ssh-keys")
     result = await connections.install_authorized_key(cfg, entry.get("public", ""))
     audit_web(request, "ssh_key_install", "ok" if result["ok"] else "error", server=server,
               args={"name": name, "fingerprint": entry.get("fingerprint")}, via=result.get("via"),
               result=result.get("message") or ("added" if result.get("added") else "already present"))
     if not result["ok"]:
-        return _redirect_error(t("Key '{name}' was not added to '{server}': {message}", name=name, server=server,
-                                 message=result["message"]), "/ssh-keys")
-    servers = storage.load_servers()
-    if server in servers:
-        installed = servers[server].setdefault("ssh_keys_installed", [])
-        if entry["fingerprint"] not in installed:
-            installed.append(entry["fingerprint"])
-        storage.save_servers(servers)
-    return _redirect_info(t("Key '{name}' added to '{server}' (user {user}).", name=name, server=server,
-                            user=result.get("user") or "?"), "/ssh-keys")
+        if _wants_json(request):
+            return JSONResponse({"ok": False, "message": result["message"]})
+        return _redirect_error(request, t("Key '{name}' was not added to '{server}': {message}", name=name, server=server,
+                                          message=result["message"]), "/ssh-keys")
+    _remember_key_state(server, entry["fingerprint"], True)
+    if _wants_json(request):
+        return JSONResponse({"ok": True, "state": "added" if result["added"] else "present"})
+    return _redirect_info(request, t("Key '{name}' added to '{server}' (user {user}).", name=name, server=server,
+                                     user=result.get("user") or "?"), "/ssh-keys")
 
 @router.post("/ssh-keys/{name}/delete")
 async def delete_shared_key(name: str, request: Request):
@@ -755,7 +893,7 @@ async def delete_shared_key(name: str, request: Request):
     storage.save_shared_keys(keys)
     audit_web(request, "ssh_key_delete", "ok" if removed else "error",
               args={"name": name, "fingerprint": (removed or {}).get("fingerprint")})
-    return _redirect_info(t("Key '{name}' deleted.", name=name), "/ssh-keys")
+    return _redirect_info(request, t("Key '{name}' deleted.", name=name), "/ssh-keys")
 
 # --- İşlem kayıtları ---
 LOGS_PER_PAGE = 25
