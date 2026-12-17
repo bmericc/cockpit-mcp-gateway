@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-17
+
 ### Changed
 
 - Panel messages (success and error notices) are now kept in the session and shown once after the redirect instead of travelling in the URL (`?error=...`). They no longer end up in history or proxy logs, and a crafted link cannot show a forged notice.
@@ -111,7 +113,8 @@ First versioned release.
 - English interface with Turkish chosen from `Accept-Language`.
 - Docker images for `linux/amd64`, `linux/arm64` and `linux/arm/v7` on GHCR and Docker Hub.
 
-[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.4...v1.1.0
