@@ -4,9 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-17
+
 ### Added
 
 - On the SSH Keys page, each key lists the Linux servers that do not have it yet. Clicking a server adds the public key to that server's `~/.ssh/authorized_keys` over the existing Cockpit or SSH connection. Adding twice does not duplicate the line.
+
+### Changed
+
+- The Windows target is no longer described as experimental in the README.
 
 ## [1.2.0] - 2026-12-16
 
@@ -94,7 +100,8 @@ First versioned release.
 - English interface with Turkish chosen from `Accept-Language`.
 - Docker images for `linux/amd64`, `linux/arm64` and `linux/arm/v7` on GHCR and Docker Hub.
 
-[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.4...v1.1.0
 [1.0.4]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.0.3...v1.0.4

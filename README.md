@@ -42,7 +42,7 @@ The gateway listens on port `7435`. Put a reverse proxy that terminates HTTPS (n
 
 ### Windows targets
 
-For a host running [Cockpit for Windows](https://github.com/bmericc/cockpit-for-windows), select **Operating system → Windows** when adding a server. Enter the Windows username and password. The default address is `https://HOST:9090`. Use a trusted certificate and enable TLS verification. The Windows port is experimental.
+For a host running [Cockpit for Windows](https://github.com/bmericc/cockpit-for-windows), select **Operating system → Windows** when adding a server. Enter the Windows username and password. The default address is `https://HOST:9090`. Use a trusted certificate and enable TLS verification.
 
 For an existing server, click **Test**. On a direct Cockpit connection, if `whoami` returns `DOMAIN\user`, the gateway verifies the operating system with PowerShell and saves the Windows selection. Subsequent checks use PowerShell directly.
 

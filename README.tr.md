@@ -42,7 +42,7 @@ Gateway `7435` portunda çalışır. Önüne HTTPS sonlandıran bir reverse prox
 
 ### Windows hedefleri
 
-[Cockpit for Windows](https://github.com/bmericc/cockpit-for-windows) çalıştıran bir makine için sunucu ekleme formunda **İşletim sistemi → Windows** seçin. Windows kullanıcı adını ve parolasını girin. Varsayılan adres `https://HOST:9090`. Güvenilir bir sertifika kullanın ve TLS doğrulamasını etkinleştirin. Windows portu geliştirme aşamasındadır.
+[Cockpit for Windows](https://github.com/bmericc/cockpit-for-windows) çalıştıran bir makine için sunucu ekleme formunda **İşletim sistemi → Windows** seçin. Windows kullanıcı adını ve parolasını girin. Varsayılan adres `https://HOST:9090`. Güvenilir bir sertifika kullanın ve TLS doğrulamasını etkinleştirin.
 
 Önceden kaydedilmiş bir sunucu için **Test et** düğmesini kullanın. Doğrudan Cockpit bağlantısında `whoami` çıktısı `ETKİALANI\kullanıcı` biçimindeyse gateway işletim sistemini PowerShell ile doğrular ve Windows seçimini kaydeder. Sonraki testler doğrudan PowerShell kullanır.
 
