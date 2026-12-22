@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-22
+
 - Add a read-only stdio client for existing HTTPS gateways and improve MCP parameter descriptions.
 - Verify dependency hashes in CI and Docker builds. Update Python dependencies and the Scorecard upload action.
 - Protect cached Basic credentials with a per-process key and derive panel and OAuth policy keys separately at startup. Existing panel and OAuth sessions require a new login after upgrade.
@@ -135,7 +137,8 @@ First versioned release.
 - English interface with Turkish chosen from `Accept-Language`.
 - Docker images for `linux/amd64`, `linux/arm64` and `linux/arm/v7` on GHCR and Docker Hub.
 
-[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.1...v1.2.2

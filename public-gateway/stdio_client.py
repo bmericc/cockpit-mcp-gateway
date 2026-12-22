@@ -1,6 +1,7 @@
 """Read-only stdio bridge to an authenticated Cockpit MCP Gateway over HTTPS."""
 import asyncio
 import os
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx2
@@ -45,7 +46,9 @@ async def call_tool(ctx, params):
 
 
 async def main():
-    server = Server("cockpit-mcp-gateway-read-only", on_list_tools=list_tools, on_call_tool=call_tool)
+    version = Path(__file__).with_name("VERSION").read_text(encoding="utf-8").strip()
+    server = Server("cockpit-mcp-gateway-read-only", version=version,
+                    on_list_tools=list_tools, on_call_tool=call_tool)
     async with stdio_server() as streams:
         await server.run(*streams, server.create_initialization_options())
 
