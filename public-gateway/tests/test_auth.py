@@ -356,3 +356,11 @@ async def test_changing_token_logs_everyone_out(tmp_path):
     # Kalıcı olarak da silinmiş olmalı
     reloaded = auth.CockpitOAuthProvider(store, "x", token_policy="yeni-xxx")
     assert await reloaded.load_access_token(tokens.access_token) is None
+
+
+def test_token_index_is_bound_to_gateway(monkeypatch):
+    token = secrets.token_urlsafe(32)
+    index = auth._token_index(token)
+    assert index != token
+    monkeypatch.setattr(settings, "SECRET_KEY", secrets.token_urlsafe(48))
+    assert auth._token_index(token) != index

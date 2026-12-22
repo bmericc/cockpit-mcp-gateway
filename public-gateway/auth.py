@@ -45,9 +45,9 @@ MAX_PENDING_LOGINS = 1000
 SCOPE = "mcp"
 
 
-def _hash(token: str) -> str:
-    """Index only randomly generated 256-bit OAuth tokens, never passwords."""
-    return hashlib.sha256(token.encode()).hexdigest()
+def _token_index(token: str) -> str:
+    """Bind random OAuth token lookups to this gateway without storing bearer values."""
+    return hmac.digest(settings.SECRET_KEY.encode(), b"oauth-index\0" + token.encode(), "sha256").hex()
 
 
 def without_query(url: str | None) -> str | None:
@@ -237,12 +237,14 @@ class CockpitOAuthProvider:
         now = int(time.time())
         session_end = session_expires_at or now + REFRESH_TOKEN_TTL
         access_end = min(now + ACCESS_TOKEN_TTL, session_end)
-        self.access_tokens[_hash(access)] = AccessToken(
-            token=_hash(access), client_id=client_id, scopes=scopes,
+        access_index = _token_index(access)
+        self.access_tokens[access_index] = AccessToken(
+            token=access_index, client_id=client_id, scopes=scopes,
             expires_at=access_end, resource=resource, subject=subject,
         )
-        self.refresh_tokens[_hash(refresh)] = RefreshToken(
-            token=_hash(refresh), client_id=client_id, scopes=scopes,
+        refresh_index = _token_index(refresh)
+        self.refresh_tokens[refresh_index] = RefreshToken(
+            token=refresh_index, client_id=client_id, scopes=scopes,
             expires_at=session_end, resource=resource, subject=subject,
         )
         self._save()
@@ -258,7 +260,7 @@ class CockpitOAuthProvider:
                            authorization_code.resource)
 
     async def load_refresh_token(self, client: OAuthClientInformationFull, refresh_token: str):
-        token = self.refresh_tokens.get(_hash(refresh_token))
+        token = self.refresh_tokens.get(_token_index(refresh_token))
         if not token or token.client_id != client.client_id:
             return None
         if token.expires_at and token.expires_at < time.time():
@@ -277,7 +279,7 @@ class CockpitOAuthProvider:
                            refresh_token.resource, refresh_token.expires_at)
 
     async def load_access_token(self, token: str) -> AccessToken | None:
-        access = self.access_tokens.get(_hash(token))
+        access = self.access_tokens.get(_token_index(token))
         if access and access.expires_at and access.expires_at < time.time():
             return None
         return access
