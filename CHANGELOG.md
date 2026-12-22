@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-22
+
+### Added
+
+- Publish the versioned GHCR image to the official MCP Registry after a successful Docker release using GitHub Actions OIDC.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added
@@ -125,7 +131,8 @@ First versioned release.
 - English interface with Turkish chosen from `Accept-Language`.
 - Docker images for `linux/amd64`, `linux/arm64` and `linux/arm/v7` on GHCR and Docker Hub.
 
-[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.0...v1.2.1

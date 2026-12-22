@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.bmericc/cockpit-mcp-gateway",
+  "title": "Cockpit MCP Gateway",
+  "description": "Manage Linux and Windows servers through Cockpit from MCP clients such as OpenCode.",
+  "repository": {
+    "url": "https://github.com/bmericc/cockpit-mcp-gateway",
+    "source": "github"
+  },
+  "packages": [{
+    "registryType": "oci",
+    "transport": {"type": "streamable-http", "url": "http://localhost:7435/mcp"},
+    "runtimeArguments": [
+      {"type": "named", "name": "-p", "value": "127.0.0.1:7435:7435"}
+    ],
+    "environmentVariables": [
+      {"name": "COCKPIT_AUTH_URL", "description": "Cockpit HTTPS URL reachable from the container", "isRequired": true},
+      {"name": "ALLOWED_USERS", "description": "Comma-separated Cockpit login names", "isRequired": true},
+      {"name": "MCP_API_KEY", "description": "Private access token for gateway login", "isRequired": true, "isSecret": true},
+      {"name": "MCP_READ_ONLY", "description": "Disable tools that modify servers", "default": "true"}
+    ]
+  }]
+}

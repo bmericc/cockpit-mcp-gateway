@@ -1,4 +1,5 @@
 FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
+LABEL io.modelcontextprotocol.server.name="io.github.bmericc/cockpit-mcp-gateway"
 WORKDIR /app
 COPY requirements.txt .
 # cffi has no armv7l wheel: it is compiled on arm/v7 and the toolchain is removed afterwards
