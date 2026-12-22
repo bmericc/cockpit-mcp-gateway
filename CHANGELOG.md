@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-22
+
+### Added
+
+- Windows hosts now support update scans, update history, reboot indicators and delegated Windows Update installation. An administrator must grant each installation scope on the target using [the setup script](https://github.com/bmericc/cockpit-mcp-gateway/blob/v1.3.0/windows/configure-windows-update.ps1). Requests run asynchronously and do not reboot the host.
+- Windows service failure diagnostics distinguish stopped automatic services from services with recent errors. Package tools support registry inventory and exact WinGet IDs. Firewall changes are scoped to the local subnet on private and domain networks.
+- Added Microsoft Defender status and scan actions, hardware and driver inventories, disk health, BitLocker protection, device errors, activation, installed software and Windows security checks.
+
+### Changed
+
+- Windows remote commands with `as_root` require an already elevated Windows token. Limited sessions receive an error. Write operations still require confirmation and are unavailable in read-only mode.
+
 ## [1.2.2] - 2026-12-17
 
 ### Changed
@@ -113,7 +125,8 @@ First versioned release.
 - English interface with Turkish chosen from `Accept-Language`.
 - Docker images for `linux/amd64`, `linux/arm64` and `linux/arm/v7` on GHCR and Docker Hub.
 
-[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/bmericc/cockpit-mcp-gateway/compare/v1.1.0...v1.2.0
