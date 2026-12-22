@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import fleet_tools
+import mcp_gateway
 import i18n
 import access
 import main
@@ -74,7 +75,7 @@ def source_strings():
 
 def tool_strings():
     found = set()
-    for spec in fleet_tools.TOOLS:
+    for spec in (*fleet_tools.TOOLS, *mcp_gateway.WINDOWS_TOOLS.values()):
         found.add(spec.description)
         found.update(prop["description"] for prop in spec.properties.values() if "description" in prop)
     return found

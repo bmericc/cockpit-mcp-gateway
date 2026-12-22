@@ -26,6 +26,9 @@ jobs:
         run: python -m pyflakes *.py
       - name: Tests
         run: python -m pytest -v
+      - name: Windows Update worker fixtures
+        shell: pwsh
+        run: ../windows/check-windows-update.ps1
       - name: Dependency audit
         run: pip-audit -r requirements.txt
 
