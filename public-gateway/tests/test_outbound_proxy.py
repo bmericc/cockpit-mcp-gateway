@@ -317,7 +317,7 @@ async def test_public_ip_through_default_proxy(monkeypatch):
     monkeypatch.setattr(connections, "_public_ip_cache", {})
 
     async def fetch(url, proxy=None):
-        if "ipify.org" in url and "api6" not in url:
+        if url == "https://api.ipify.org":
             return "198.51.100.9" if proxy else "203.0.113.7"
         return None
 

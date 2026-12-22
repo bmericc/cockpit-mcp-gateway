@@ -1,5 +1,5 @@
 """Ortam değişkenlerinden okunan ayarlar ve dosya yolları."""
-import hashlib
+import hmac
 import os
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -36,8 +36,14 @@ READ_ONLY = os.getenv("MCP_READ_ONLY", "").lower() in ("1", "true", "yes")
 
 # --- Panel oturumu ---
 SESSION_TTL = 8 * 3600
+
+
 # Anahtar MCP_API_KEY'e de bağlı: token değişince tüm panel çerezleri geçersiz olur
-SESSION_KEY = hashlib.sha256(f"session\0{SECRET_KEY}\0{MCP_API_KEY}".encode()).hexdigest()
+def session_key(secret: str, token: str) -> str:
+    return hmac.digest(secret.encode(), b"session\0" + token.encode(), "sha256").hex()
+
+
+SESSION_KEY = session_key(SECRET_KEY, MCP_API_KEY)
 
 SERVERS_FILE = "data/servers.json"
 OAUTH_STORE_FILE = "data/oauth.json"

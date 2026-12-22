@@ -106,6 +106,12 @@ sudo ufw allow from GATEWAY_IP to any port 9090 proto tcp
 
 `docker-compose.yml` gives access to the host machine under the name `host.docker.internal`. It also mounts `/root/.ssh` read-only. To use another user's keys, add the folder in a `docker-compose.override.yml` and to `SSH_LOGINS`. The file also drops Linux capabilities and makes the container filesystem read-only.
 
+### Read-only stdio client for Glama
+
+For a client that only speaks stdio, run `python public-gateway/stdio_client.py` with the gateway dependencies installed. Tool discovery works offline. To query an existing gateway, set `COCKPIT_GATEWAY_URL` to its HTTPS endpoint ending in `/mcp` and `COCKPIT_GATEWAY_TOKEN` to a short-lived OAuth access token. Replace it when it expires. The gateway login key alone cannot authorize requests.
+
+This bridge forwards read-only calls. The token retains its original permissions, so use a dedicated read-only gateway and only run the bridge where you trust the host with the token and tool output. For direct access with OAuth renewal, use the HTTP endpoint instead.
+
 ## Logging in and connecting an MCP client
 
 MCP endpoint: `https://<PUBLIC_URL>/mcp` (Streamable HTTP). The HTTP+SSE transport, deprecated in the MCP specification, stays available at `https://<PUBLIC_URL>/sse` for older clients.
@@ -241,7 +247,7 @@ Source strings are English; the Turkish translations live in [`public-gateway/i1
 
 ```bash
 cd public-gateway
-pip install -r requirements-dev.txt
+pip install --require-hashes -r requirements-dev.lock
 python -m pytest
 ```
 

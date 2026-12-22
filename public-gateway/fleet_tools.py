@@ -355,7 +355,7 @@ class ToolSpec:
         required = ["server_name", *self.required]
         if not self.read_only:
             properties["confirm"] = {
-                "type": "boolean",
+                "type": "boolean", "default": False,
                 "description": t("Set to true to actually apply the change. Otherwise only what would be done is shown."),
             }
         return types.Tool(
@@ -365,7 +365,7 @@ class ToolSpec:
             annotations=types.ToolAnnotations(
                 readOnlyHint=self.read_only,
                 destructiveHint=not self.read_only,
-                openWorldHint=False,
+                openWorldHint=True,
             ),
         )
 
@@ -756,7 +756,7 @@ TOOLS: list[ToolSpec] = [
             "since": {"type": "string", "description": "Start time (e.g. '1 hour ago', 'today', '2026-10-06 10:00')"},
             "priority": {"type": "string", "enum": LOG_PRIORITIES, "description": "This priority and more severe ones"},
             "grep": {"type": "string", "description": "Expression to search for in the message (regex)"},
-            "lines": {"type": "integer", "description": "Maximum number of lines (default 100, max 1000)"},
+            "lines": {"type": "integer", "default": 100, "description": "Maximum number of lines (default 100, max 1000)"},
         },
         read_logs,
     ),
@@ -764,8 +764,8 @@ TOOLS: list[ToolSpec] = [
         "top_processes",
         "Lists the processes using the most CPU or memory.",
         {
-            "sort_by": {"type": "string", "enum": ["cpu", "mem"], "description": "Sort criterion (default cpu)"},
-            "limit": {"type": "integer", "description": "Number of processes (default 10, max 50)"},
+            "sort_by": {"type": "string", "enum": ["cpu", "mem"], "default": "cpu", "description": "Sort criterion (default cpu)"},
+            "limit": {"type": "integer", "default": 10, "description": "Number of processes (default 10, max 50)"},
         },
         top_processes,
     ),
@@ -806,7 +806,7 @@ TOOLS: list[ToolSpec] = [
         "Starts, stops, restarts, enables or disables a Windows or systemd service. Reload requires systemd.",
         {
             "service": {"type": "string", "description": "Service name"},
-            "action": {"type": "string", "enum": SERVICE_ACTIONS},
+            "action": {"type": "string", "enum": SERVICE_ACTIONS, "description": "Service operation. Only systemd supports reload."},
         },
         service_action, required=["service", "action"], read_only=False,
         preview=lambda a: f"systemctl {a.get('action')} {a.get('service')}",
@@ -840,7 +840,7 @@ TOOLS: list[ToolSpec] = [
         "firewall_rule",
         "Adds or removes a firewall rule. Windows rules allow local subnet traffic on private and domain networks.",
         {
-            "action": {"type": "string", "enum": ["add", "remove"]},
+            "action": {"type": "string", "enum": ["add", "remove"], "description": "Add or remove the specified firewall rule."},
             "port": {"type": "string", "description": "Port/protocol (e.g. 8080/tcp, 3000-3010/udp)"},
             "service": {"type": "string", "description": "Firewall service name (e.g. http, https)"},
         },

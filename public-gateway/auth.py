@@ -9,6 +9,7 @@
 """
 import base64
 import hashlib
+import hmac
 import json
 import os
 import secrets
@@ -59,7 +60,8 @@ class CockpitAuthenticator:
         self.url = url
         self.verify_tls = verify_tls
         self.allowed_users = allowed_users or set()
-        self._basic_cache: dict[str, float] = {}
+        self._cache_key = secrets.token_bytes(32)
+        self._basic_cache: dict[bytes, float] = {}
 
     def is_allowed(self, username: str) -> bool:
         return username in self.allowed_users
@@ -87,7 +89,9 @@ class CockpitAuthenticator:
             username, _, password = base64.b64decode(header_value[6:]).decode().partition(":")
         except Exception:
             return None
-        key = _hash(f"{username}\0{password}")
+        if "\0" in username:
+            return None
+        key = hmac.digest(self._cache_key, f"{username}\0{password}".encode(), "sha256")
         if self._basic_cache.get(key, 0) > time.time() and self.is_allowed(username):
             return username
         if await self.login(username, password) is None:

@@ -21,9 +21,9 @@ DESCRIPTIONS = {
     "windows_security_status": "Check Windows firewall, Defender, Secure Boot and TPM status.",
 }
 PARAMETERS = {
-    "scan_updates": {"security_only": {"type": "boolean"}},
-    "antivirus_scan": {"scan_type": {"type": "string", "enum": ["quick", "full"]}},
-    "update_history": {"limit": {"type": "integer", "minimum": 1, "maximum": 200}},
+    "scan_updates": {"security_only": {"type": "boolean", "description": "Security updates only"}},
+    "antivirus_scan": {"scan_type": {"type": "string", "enum": ["quick", "full"], "default": "quick", "description": "Microsoft Defender scan scope."}},
+    "update_history": {"limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 20, "description": "Maximum number of recent update records."}},
 }
 TIMEOUTS = {"antivirus_scan": 3600, "scan_updates": 300, "package_install": 900, "package_remove": 900}
 

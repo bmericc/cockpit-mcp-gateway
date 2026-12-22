@@ -134,9 +134,8 @@ def test_cookie_signed_with_old_key_is_rejected(admin):
 
 def test_session_key_changes_with_access_token():
     assert settings.SESSION_KEY not in (settings.SECRET_KEY, settings.MCP_API_KEY)
-    import hashlib
-    other = hashlib.sha256(f"session\0{settings.SECRET_KEY}\0yeni".encode()).hexdigest()
-    assert other != settings.SESSION_KEY
+    assert settings.session_key(settings.SECRET_KEY, "new-token") != settings.SESSION_KEY
+    assert settings.session_key("new-secret", settings.MCP_API_KEY) != settings.SESSION_KEY
 
 
 def test_expired_panel_session_is_rejected(admin):

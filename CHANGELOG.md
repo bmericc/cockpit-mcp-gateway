@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- Add a read-only stdio client for existing HTTPS gateways and improve MCP parameter descriptions.
+- Verify dependency hashes in CI and Docker builds. Update Python dependencies and the Scorecard upload action.
+- Use keyed digests for Basic authentication caching and panel session signing keys. Existing web panel sessions require a new login after upgrade.
+
 ## [1.3.1] - 2026-12-22
 
 ### Added

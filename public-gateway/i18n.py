@@ -74,6 +74,10 @@ class LanguageMiddleware:
 
 
 TR = {
+    "Service operation. Only systemd supports reload.": "Servis işlemi. Yalnızca systemd reload işlemini destekler.",
+    "Add or remove the specified firewall rule.": "Belirtilen güvenlik duvarı kuralını ekle veya kaldır.",
+    "Microsoft Defender scan scope.": "Microsoft Defender tarama kapsamı.",
+    "Maximum number of recent update records.": "En son güncelleme kayıtlarının azami sayısı.",
     "Scan Windows Update online without installing updates.": "Windows Update üzerinde kurulum yapmadan çevrimiçi tarama yapar.",
     "List recent Windows Update operations and result codes.": "Son Windows Update işlemlerini ve sonuç kodlarını listeler.",
     "Check Windows Update, servicing and pending rename reboot indicators.": "Bekleyen yeniden başlatma gereksinimini denetler.",
@@ -174,8 +178,8 @@ TR = {
 
     # --- MCP tools (main) ---
     "Registered server name (e.g. prod-db)": "Kayıtlı sunucu adı (örn: prod-db)",
-    "Lists all registered servers (without passwords) and whether a Cockpit login is configured.":
-        "Kayıtlı tüm sunucuları (şifreler hariç) ve Cockpit girişi tanımlı olup olmadığını listeler.",
+    "Lists registered servers without passwords. Use a returned name as server_name for single-host tools.":
+        "Kayıtlı sunucuları şifreler olmadan listeler. Tek sunuculu araçlarda dönen adı server_name olarak kullanın.",
     "Collects a load, failed-service and root-disk-usage summary from all registered servers in parallel.":
         "Tüm kayıtlı sunucuların yük, çökmüş servis ve kök disk doluluğu özetini paralel olarak toplar.",
     "Runs a Linux command or Windows PowerShell script on a registered server. Prefer a purpose-built tool when one exists. "

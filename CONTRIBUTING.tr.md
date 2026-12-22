@@ -27,7 +27,7 @@ python -m venv .venv && . .venv/bin/activate
 ```
 
 ```bash
-pip install -r requirements-dev.txt
+pip install --require-hashes -r requirements-dev.lock
 ```
 
 Testler gerçek sunucu gerektirmez: SSH taklit edilir, `tests/fake_cockpit.py` cockpit-ws'i taklit eder. Gerçek bir Cockpit'e karşı denemek için bkz. [Geliştirme ve testler](README.tr.md#geliştirme-ve-testler).
@@ -62,3 +62,11 @@ Docker imajı `linux/amd64`, `linux/arm64` ve `linux/arm/v7` için derlenmeye de
 ## Lisans
 
 Katkıda bulunarak katkınızın [GNU GPL v3](LICENSE) ile lisanslanmasını kabul etmiş olursunuz.
+
+Bağımlılık sürümlerini değiştirdiğinizde public-gateway dizininde uv ile iki kilit dosyasını yeniden oluşturup değişikliklere ekleyin.
+
+```bash
+for name in requirements requirements-dev; do
+  uv pip compile --python-version 3.11 --universal --generate-hashes --no-header --no-annotate "$name.txt" -o "$name.lock"
+done
+```

@@ -214,3 +214,15 @@ async def test_metadata_names_the_transport(live_server):
     async with httpx.AsyncClient(trust_env=False) as client:
         data = (await client.get(f"{live_server.url}/.well-known/oauth-protected-resource/mcp")).json()
     assert data["resource"] == f"{settings.PUBLIC_URL}/mcp"
+
+
+async def test_read_only_stdio_bridge(live_server, access_token, monkeypatch):
+    import stdio_client
+    from mcp import types
+
+    monkeypatch.setenv("COCKPIT_GATEWAY_URL", "https://example.invalid/mcp")
+    monkeypatch.setenv("COCKPIT_GATEWAY_TOKEN", access_token)
+    blocked = await stdio_client.call_tool(None, types.CallToolRequestParams(name="run_remote_command"))
+    assert blocked.is_error and "read-only" in blocked.content[0].text
+    result = await stdio_client.forward(f"{live_server.url}/mcp", access_token, "list_servers", {})
+    assert result.content[0].text == "{}"

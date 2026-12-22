@@ -106,6 +106,12 @@ sudo ufw allow from GATEWAY_IP to any port 9090 proto tcp
 
 `docker-compose.yml`, host makineye `host.docker.internal` adıyla erişim sağlar. Ayrıca `/root/.ssh` klasörünü salt okunur bağlar. Başka bir kullanıcının anahtarları için klasörü `docker-compose.override.yml` dosyasına ve `SSH_LOGINS`'e ekleyin. Dosya Linux yetkilerini de kısar ve kapsayıcı dosya sistemini salt okunur yapar.
 
+### Glama için salt okunur stdio istemcisi
+
+Yalnızca stdio destekleyen istemciler için gateway bağımlılıkları kurulu ortamda `python public-gateway/stdio_client.py` çalıştırın. Araç listesi çevrimdışı alınabilir. Sorgular için `COCKPIT_GATEWAY_URL` değerini `/mcp` ile biten HTTPS adresine, `COCKPIT_GATEWAY_TOKEN` değerini kısa ömürlü OAuth erişim token’ına ayarlayın. Süresi dolunca token’ı yenileyin. Gateway giriş anahtarı tek başına yeterli değildir.
+
+Köprü yalnızca okuma çağrılarını iletir. Token kendi yetkilerini koruduğu için salt okunur bir gateway ve token ile araç çıktılarını paylaşabileceğiniz güvenilir bir ortam kullanın. Otomatik OAuth yenilemesi için HTTP uç noktasına doğrudan bağlanın.
+
 ## Giriş ve MCP istemcisine bağlanma
 
 MCP uç noktası: `https://<PUBLIC_URL>/mcp` (Streamable HTTP). MCP spec'inde deprecated olan HTTP+SSE taşıması eski istemciler için `https://<PUBLIC_URL>/sse` adresinde durur.
@@ -241,7 +247,7 @@ Kaynak metinler İngilizcedir; Türkçe çeviriler [`public-gateway/i18n.py`](pu
 
 ```bash
 cd public-gateway
-pip install -r requirements-dev.txt
+pip install --require-hashes -r requirements-dev.lock
 python -m pytest
 ```
 

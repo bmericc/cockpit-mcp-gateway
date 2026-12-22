@@ -27,7 +27,7 @@ python -m venv .venv && . .venv/bin/activate
 ```
 
 ```bash
-pip install -r requirements-dev.txt
+pip install --require-hashes -r requirements-dev.lock
 ```
 
 The tests need no real servers: SSH is mocked and `tests/fake_cockpit.py` imitates cockpit-ws. To try against a real Cockpit, see [Development and tests](README.md#development-and-tests).
@@ -62,3 +62,11 @@ The Docker image must still build for `linux/amd64`, `linux/arm64` and `linux/ar
 ## License
 
 By contributing you agree that your contribution is licensed under the [GNU GPL v3](LICENSE).
+
+After changing dependency pins, regenerate both lock files from public-gateway with uv and commit them.
+
+```bash
+for name in requirements requirements-dev; do
+  uv pip compile --python-version 3.11 --universal --generate-hashes --no-header --no-annotate "$name.txt" -o "$name.lock"
+done
+```
