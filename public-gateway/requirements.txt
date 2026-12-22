@@ -10,4 +10,4 @@ mcp==2.3.0
 pydantic==2.14.4
 uvicorn==0.57.0
 websockets==17.4
-tzdata==2025.3
+tzdata==2026.6
