@@ -30,6 +30,7 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 
 import cockpit_client
 import security
+import settings
 from i18n import t
 
 ACCESS_TOKEN_TTL = 3600
@@ -45,6 +46,7 @@ SCOPE = "mcp"
 
 
 def _hash(token: str) -> str:
+    """Index only randomly generated 256-bit OAuth tokens, never passwords."""
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -113,7 +115,9 @@ class CockpitOAuthProvider:
         self.login_url = login_url
         # Giriş token'ı (MCP_API_KEY) eklenir veya değiştirilirse eski oturumlar geçersiz olsun diye
         # token'ın hash'i saklanır; farklıysa kayıtlı erişim/refresh token'ları silinir.
-        self.token_policy = _hash(token_policy) if token_policy else ""
+        self.token_policy = hashlib.pbkdf2_hmac(
+            "sha256", token_policy.encode(), b"oauth-policy\0" + settings.SECRET_KEY.encode(), 600_000
+        ).hex() if token_policy else ""
         self.is_allowed = is_allowed or (lambda _username: True)
         self.clients: dict[str, OAuthClientInformationFull] = {}
         self.access_tokens: dict[str, AccessToken] = {}

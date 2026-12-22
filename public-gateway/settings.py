@@ -1,5 +1,5 @@
 """Ortam değişkenlerinden okunan ayarlar ve dosya yolları."""
-import hmac
+import hashlib
 import os
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -40,7 +40,8 @@ SESSION_TTL = 8 * 3600
 
 # Anahtar MCP_API_KEY'e de bağlı: token değişince tüm panel çerezleri geçersiz olur
 def session_key(secret: str, token: str) -> str:
-    return hmac.digest(secret.encode(), b"session\0" + token.encode(), "sha256").hex()
+    # The operator can supply a human-chosen access key. Derive once at startup.
+    return hashlib.pbkdf2_hmac("sha256", token.encode(), b"panel-session\0" + secret.encode(), 600_000).hex()
 
 
 SESSION_KEY = session_key(SECRET_KEY, MCP_API_KEY)
