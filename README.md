@@ -14,7 +14,7 @@
   <a href="https://github.com/sponsors/bmericc"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors" alt="Sponsor"></a>
 </p>
 
-**English** · [Türkçe](README.tr.md)
+**English** · [Türkçe](BENIOKU.md)
 
 A gateway that exposes Linux and Windows servers to [Model Context Protocol (MCP)](https://modelcontextprotocol.io) clients (Claude etc.) through the [Cockpit](https://cockpit-project.org) running on them. It works with any distribution that runs Cockpit, such as Debian, Ubuntu, Fedora and RHEL. An AI assistant can read the state of the servers, manage services/packages/firewall and run commands.
 
