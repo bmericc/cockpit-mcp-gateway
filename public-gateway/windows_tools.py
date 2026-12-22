@@ -5,6 +5,7 @@ import re
 from datetime import datetime
 
 import fleet_tools
+import windows_management as management
 from i18n import t
 
 
@@ -142,16 +143,52 @@ $items = @($after | Where-Object {{ $_.Id -gt 0 }} | ForEach-Object {{
 """
 
 
-def update_query(args: dict) -> str:
+def update_task(args: dict) -> str:
+    scope = "Security" if args.get("security_only") else "All"
+    return rf"""
+$taskName = 'Cockpit MCP Windows Update {scope}'
+$task = $null
+try {{
+    $scheduler = New-Object -ComObject Schedule.Service
+    $scheduler.Connect()
+    $task = $scheduler.GetFolder('\').GetTask($taskName)
+}} catch {{
+    # Listing updates must also work without delegated installation rights.
+}}
+"""
+
+
+def install_query(args: dict) -> str:
+    return update_task(args) + """
+if (!$task -or !$task.Enabled) {
+    throw "Missing or inaccessible task '$taskName'. Ask an administrator to run configure-windows-update.ps1 for this account and scope."
+}
+$status = 'already_running'
+$instance = $null
+if ($task.State -notin 2,4) {
+    $instance = $task.Run($null).InstanceGuid
+    $status = 'submitted'
+}
+[pscustomobject]@{task=$taskName; status=$status; instance=$instance}
+"""
+
+
+def update_query(args: dict, online: bool = False) -> str:
+    source = "Windows Update (online)" if online else "Windows Update (local cache)"
     criteria = "IsInstalled=0 and IsHidden=0"
     if args.get("security_only"):
         criteria += " and CategoryIDs contains '0fa1201d-4330-4fa8-8ae9-b877473b6441'"
-    return f"""
+    return update_task(args) + f"""
 $searcher = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
-$searcher.Online = $false
+$searcher.Online = {"$true" if online else "$false"}
 $result = $searcher.Search("{criteria}")
 if ($result.ResultCode -ne 2) {{ throw "Windows Update search failed ($($result.ResultCode))" }}
-[pscustomobject]@{{source='Windows Update (local cache)'; updates=@(
+$installation = if ($task) {{
+    [pscustomobject]@{{task=$taskName; enabled=$task.Enabled; running=($task.State -in 2,4)
+        last_run=$task.LastRunTime.ToString('o'); last_result=$task.LastTaskResult
+        reboot_required=($task.LastTaskResult -eq 3010)}}
+}}
+[pscustomobject]@{{source='{source}'; installation=$installation; updates=@(
     foreach ($update in $result.Updates) {{
         [pscustomobject]@{{title=$update.Title; kb=@($update.KBArticleIDs); severity=$update.MsrcSeverity}}
     }}
@@ -160,12 +197,28 @@ if ($result.ResultCode -ne 2) {{ throw "Windows Update search failed ($($result.
 
 
 def query(name: str, args: dict) -> str:
+    if name in management.SCRIPTS:
+        return management.SCRIPTS[name]
+    if name == "scan_updates":
+        return update_query(args, online=True)
+    if name == "update_history":
+        return management.history(args)
+    if name == "antivirus_scan":
+        return management.antivirus_scan(args)
+    if name == "package_info":
+        return management.package_info(args)
+    if name in ("package_install", "package_remove"):
+        return management.package_change(name, args)
+    if name == "firewall_rule":
+        return management.firewall(args)
     if name == "read_logs":
         return log_query(args)
     if name == "top_processes":
         return process_query(args)
     if name == "available_updates":
         return update_query(args)
+    if name == "install_updates":
+        return install_query(args)
     if name in QUERIES:
         return QUERIES[name]
     if name in ("service_status", "service_action"):
@@ -183,14 +236,19 @@ def query(name: str, args: dict) -> str:
     raise fleet_tools.ToolInputError(t("{name} is unavailable on Windows.", name=name))
 
 
-async def execute(run: fleet_tools.Runner, script: str) -> dict:
-    result = await run(script.rstrip() + " | ConvertTo-Json -Compress -Depth 4")
+async def execute(run: fleet_tools.Runner, script: str, timeout: int | None = None) -> dict:
+    # The Windows gateway may only forward stdout. Keep structured errors visible.
+    command = ("try {\n" + script.rstrip() + " | ConvertTo-Json -Compress -Depth 5\n"
+               "} catch { [pscustomobject]@{cockpit_error=$_.Exception.Message} | ConvertTo-Json -Compress }")
+    result = await run(command, timeout=timeout) if timeout else await run(command)
     if result.exit_status != 0:
         raise fleet_tools.ToolInputError(result.stderr.strip() or f"PowerShell exit: {result.exit_status}")
     try:
         data = json.loads(result.stdout.lstrip("\ufeff"))
         if isinstance(data, dict):
+            if "cockpit_error" in data:
+                raise fleet_tools.ToolInputError(data["cockpit_error"])
             return data
-    except ValueError:
+    except json.JSONDecodeError:
         pass
     raise fleet_tools.ToolInputError(t("Invalid PowerShell response."))

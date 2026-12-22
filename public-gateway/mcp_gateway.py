@@ -21,6 +21,7 @@ import cockpit_client
 import connections
 import fleet_tools
 import windows_tools
+import windows_management
 import security
 import settings
 import storage
@@ -28,6 +29,17 @@ from i18n import t
 
 def text_result(value: Any) -> list[types.TextContent]:
     return [types.TextContent(type="text", text=fleet_tools.to_text(value))]
+
+async def windows_only(run, args):
+    raise fleet_tools.ToolInputError(t("This tool requires a Windows server."))
+
+
+WINDOWS_TOOLS = {
+    name: fleet_tools.ToolSpec(name, description, windows_management.PARAMETERS.get(name, {}),
+                               windows_only, read_only=name != "antivirus_scan")
+    for name, description in windows_management.DESCRIPTIONS.items()
+}
+
 
 def tool_allowed(spec: fleet_tools.ToolSpec | None) -> bool:
     """spec None: run_remote_command. Salt okunur modda yalnızca okuma araçları çalışır."""
@@ -51,7 +63,7 @@ async def handle_list_tools() -> list[types.Tool]:
             inputSchema={"type": "object", "properties": {}},
             annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=False),
         ),
-        *[spec.to_tool() for spec in fleet_tools.TOOLS if tool_allowed(spec)],
+        *[spec.to_tool() for spec in (*fleet_tools.TOOLS, *WINDOWS_TOOLS.values()) if tool_allowed(spec)],
     ]
     if not tool_allowed(None):
         return tools
@@ -61,7 +73,7 @@ async def handle_list_tools() -> list[types.Tool]:
             name="run_remote_command",
             description=t(
                 "Runs a Linux command or Windows PowerShell script on a registered server. Prefer a purpose-built tool when one exists. "
-                "Windows requires Cockpit and does not support as_root. Linux supports SSH fallback."
+                "Windows as_root requires an already elevated Cockpit session. Linux supports SSH fallback."
             ),
             inputSchema={
                 "type": "object",
@@ -134,7 +146,7 @@ async def _call_tool(name: str, arguments: dict) -> tuple[list[types.TextContent
     if name == "fleet_health":
         return text_result(await fleet_health(servers)), "ok"
 
-    spec = fleet_tools.TOOLS_BY_NAME.get(name)
+    spec = fleet_tools.TOOLS_BY_NAME.get(name) or WINDOWS_TOOLS.get(name)
     if spec is None and name != "run_remote_command":
         raise ValueError(t("Unknown tool: {name}", name=name))
 
@@ -153,13 +165,14 @@ async def _call_tool(name: str, arguments: dict) -> tuple[list[types.TextContent
             return text_result(data), "ok"
 
         if name == "run_remote_command":
-            if cfg.get("platform") == "windows" and arguments.get("as_root"):
-                raise fleet_tools.ToolInputError(t("{name} is unavailable on Windows.", name="as_root"))
+            windows = cfg.get("platform") == "windows"
             command = arguments.get("command")
+            if windows and arguments.get("as_root"):
+                command = windows_management.ADMIN_CHECK + command
             if not arguments.get("confirm"):
                 return confirmation_required(server_name, command), "preview"
             async with connections.connect_server(server_name, cfg) as (run, info, _):
-                result = await run(command, privileged=bool(arguments.get("as_root")))
+                result = await run(command, privileged=not windows and bool(arguments.get("as_root")))
             output = f"User: {result.user}\nVia: {result.via}\nExit Status: {result.exit_status}\nStdout:\n{result.stdout}\nStderr:\n{result.stderr}"
             if info.get("cockpit_error"):
                 output = t("Note: Cockpit was unavailable, ran over SSH ({error})", error=info["cockpit_error"]) + "\n" + output
@@ -170,8 +183,12 @@ async def _call_tool(name: str, arguments: dict) -> tuple[list[types.TextContent
             if not spec.read_only and not arguments.get("confirm"):
                 return confirmation_required(server_name, script), "preview"
             async with connections.open_runner(cfg) as (run, info):
-                data = await windows_tools.execute(run, script)
-            return text_result({**data, "connection": info}), "ok"
+                data = await windows_tools.execute(run, script, windows_management.TIMEOUTS.get(name))
+            status = "error" if data.get("success") is False else "ok"
+            return text_result({**data, "connection": info}), status
+
+        if name in WINDOWS_TOOLS:
+            raise fleet_tools.ToolInputError(t("This tool requires a Windows server."))
 
         if not spec.read_only and not arguments.get("confirm"):
             return confirmation_required(server_name, spec.describe(arguments, cfg.get("distro"))), "preview"

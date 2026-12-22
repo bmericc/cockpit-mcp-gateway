@@ -46,11 +46,26 @@ Gateway `7435` portunda çalışır. Önüne HTTPS sonlandıran bir reverse prox
 
 Önceden kaydedilmiş bir sunucu için **Test et** düğmesini kullanın. Doğrudan Cockpit bağlantısında `whoami` çıktısı `ETKİALANI\kullanıcı` biçimindeyse gateway işletim sistemini PowerShell ile doğrular ve Windows seçimini kaydeder. Sonraki testler doğrudan PowerShell kullanır.
 
-`cockpit_info`, `server_info`, `resource_usage`, `network_info`, `fleet_health`, `service_status`, `top_processes`, `available_updates`, `firewall_status`, `read_logs`, `service_action` ve `run_remote_command` desteklenir. Örneğin `service_status` için servis adı olarak `Spooler` verin. Servisler başlatılabilir, durdurulabilir ve yeniden başlatılabilir. `enable` başlangıç türünü otomatik, `disable` devre dışı yapar. Filo özeti, otomatik başlayacak şekilde ayarlanmış ama durmuş servisleri listeler.
+Windows yönetimi için `failed_services`, `package_info`, `package_install`, `package_remove`, `firewall_rule`, `scan_updates`, `update_history`, `reboot_required`, `antivirus_status`, `antivirus_scan`, `driver_info`, `hardware_info`, `disk_health`, `bitlocker_status`, `device_errors`, `windows_activation`, `installed_software`, `windows_security_status` araçları bulunur.
+
+Paket değişiklikleri için tam WinGet kimliği ve ilgili hesapta çalışan WinGet gerekir. Güvenlik duvarı kuralları özel ağ ve etki alanında yerel alt ağla sınırlıdır. Yalnızca Gateway tarafından yönetilen kurallar kaldırılabilir. Defender taraması onay gerektirir. BitLocker gibi bazı sorgular yönetici izni isteyebilir. Durmuş otomatik servisler ile hata kanıtı bulunan servisler ayrı gösterilir.
+
+`cockpit_info`, `server_info`, `resource_usage`, `network_info`, `fleet_health`, `service_status`, `top_processes`, `available_updates`, `install_updates`, `firewall_status`, `read_logs`, `service_action` ve `run_remote_command` desteklenir. Örneğin `service_status` için servis adı olarak `Spooler` verin. Servisler başlatılabilir, durdurulabilir ve yeniden başlatılabilir. `enable` başlangıç türünü otomatik, `disable` devre dışı yapar. Filo özeti, otomatik başlayacak şekilde ayarlanmış ama durmuş servisleri listeler.
+
+`install_updates` için hedef bilgisayarda bir yönetici [kurulum betiğini](windows/configure-windows-update.ps1) yükseltilmiş Windows PowerShell ile çalıştırır. Aşağıdaki yerel kullanıcı adını değiştirin ve yalnızca gerekli kapsamları etkinleştirin.
+
+```powershell
+.\windows\configure-windows-update.ps1 -User yerel-kullanici -Scope Security
+.\windows\configure-windows-update.ps1 -User yerel-kullanici -Scope All
+```
+
+Yetkiyi kaldırmak için `-Remove -Scope Security` veya `-Remove -Scope All` kullanın. SYSTEM görevi yalnızca sabit Windows Update işlemini çalıştırır. İstemciden komut veya paket almaz. Seçilen hesap görevi MCP dışında da başlatabilir. Security için `security_only=true`, All için false kullanın. Önizlemeden sonra `confirm=true` ile başlatın. Sürücüler, isteğe bağlı yazılımlar, kullanıcı etkileşimi veya lisans onayı gerektiren güncellemeler atlanır. Görev Windows’u yeniden başlatmaz.
+
+Aynı kapsamla `available_updates` çağırıp `installation.running` ve `last_run` değerlerini kontrol edin. `last_result` için 0 başarı veya boş liste, 3010 yeniden başlatma gereksinimi, 10 arama hatası, 11 meşgul, 12 indirme hatası, 13 kurulum hatası veya kısmi başarı, 14 etkileşim ya da lisans nedeniyle atlanan güncelleme, 1 diğer hata anlamına gelir. Görev yoksa veya erişilemiyorsa `installation` boş döner.
 
 Windows Update yerel kataloğu kullanır. Son çevrimiçi taramadan sonraki güncellemeler görünmeyebilir. Güvenlik duvarı en fazla 100 etkin kural döndürür. Kurallar okunamazsa profiller ve hata mesajı birlikte gelir. Günlükler System ve Application kanallarını kapsar. `unit` sağlayıcı adı veya olay verisiyle tam eşleşir.
 
-Komutlar doğrudan Cockpit üzerinden Windows PowerShell ile oturum açan hesabın yetkileriyle çalışır. SSH yedeği, `as_root`, `reload` ve Linux'a özgü araçlar kullanılamaz. Salt okunur bağlantı testi için güvenilir TLS ile `COCKPIT_WINDOWS_TEST_URL`, `COCKPIT_WINDOWS_TEST_USER` ve `COCKPIT_WINDOWS_TEST_PASSWORD` ortam değişkenlerini tanımlayıp `public-gateway` içinde `pytest tests/test_windows_real.py` çalıştırın.
+Komutlar doğrudan Cockpit üzerinden Windows PowerShell ile oturum açan hesabın yetkileriyle çalışır. `as_root`, komutu çalıştırmadan önce mevcut oturumun yönetici yetkisini doğrular. Sınırlı oturumun yetkilerini yükseltmez. SSH yedeği, `reload` ve Linux'a özgü araçlar kullanılamaz. Salt okunur bağlantı testi için güvenilir TLS ile `COCKPIT_WINDOWS_TEST_URL`, `COCKPIT_WINDOWS_TEST_USER` ve `COCKPIT_WINDOWS_TEST_PASSWORD` ortam değişkenlerini tanımlayıp `public-gateway` içinde `pytest tests/test_windows_real.py` çalıştırın.
 
 ### Linux hedefleri
 

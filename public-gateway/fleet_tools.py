@@ -745,7 +745,7 @@ TOOLS: list[ToolSpec] = [
     ),
     ToolSpec(
         "failed_services",
-        "Lists failed systemd units.",
+        "Lists failed systemd units or stopped Windows services with failure evidence.",
         {}, failed_services,
     ),
     ToolSpec(
@@ -797,7 +797,7 @@ TOOLS: list[ToolSpec] = [
     ),
     ToolSpec(
         "package_info",
-        "Returns whether a package is installed, its version and its package info (apt on Debian/Ubuntu, dnf on Fedora/RHEL).",
+        "Looks up a package via apt, dnf or Windows Registry and WinGet.",
         {"name": {"type": "string", "description": "Package name"}},
         package_info, required=["name"], uses_distro=True,
     ),
@@ -813,7 +813,7 @@ TOOLS: list[ToolSpec] = [
     ),
     ToolSpec(
         "install_updates",
-        "Installs package updates (apt on Debian/Ubuntu, dnf on Fedora/RHEL).",
+        "Installs apt or dnf updates, or submits a preauthorized Windows Update task for non-optional software without rebooting.",
         {"security_only": {"type": "boolean", "description": "Security updates only"}},
         install_updates, read_only=False, uses_distro=True,
         preview=lambda a, distro: (
@@ -824,21 +824,21 @@ TOOLS: list[ToolSpec] = [
     ),
     ToolSpec(
         "package_install",
-        "Installs packages (apt on Debian/Ubuntu, dnf on Fedora/RHEL).",
+        "Installs packages with apt, dnf or exact Windows WinGet IDs.",
         {"names": {"type": "array", "items": {"type": "string"}, "description": "Package names"}},
         package_install, required=["names"], read_only=False, uses_distro=True,
         preview=lambda a, distro: _for_manager(distro, f"apt-get -y install {_names(a)}", f"dnf -y install {_names(a)}"),
     ),
     ToolSpec(
         "package_remove",
-        "Removes packages (apt on Debian/Ubuntu, dnf on Fedora/RHEL).",
+        "Removes packages with apt, dnf or exact Windows WinGet IDs.",
         {"names": {"type": "array", "items": {"type": "string"}, "description": "Package names"}},
         package_remove, required=["names"], read_only=False, uses_distro=True,
         preview=lambda a, distro: _for_manager(distro, f"apt-get -y remove {_names(a)}", f"dnf -y remove {_names(a)}"),
     ),
     ToolSpec(
         "firewall_rule",
-        "Adds/removes a permanent firewall port or service rule (firewalld or ufw).",
+        "Adds or removes a firewall rule. Windows rules allow local subnet traffic on private and domain networks.",
         {
             "action": {"type": "string", "enum": ["add", "remove"]},
             "port": {"type": "string", "description": "Port/protocol (e.g. 8080/tcp, 3000-3010/udp)"},

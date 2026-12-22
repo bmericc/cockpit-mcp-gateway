@@ -74,6 +74,20 @@ class LanguageMiddleware:
 
 
 TR = {
+    "Scan Windows Update online without installing updates.": "Windows Update üzerinde kurulum yapmadan çevrimiçi tarama yapar.",
+    "List recent Windows Update operations and result codes.": "Son Windows Update işlemlerini ve sonuç kodlarını listeler.",
+    "Check Windows Update, servicing and pending rename reboot indicators.": "Bekleyen yeniden başlatma gereksinimini denetler.",
+    "Check Microsoft Defender status and signature age.": "Microsoft Defender durumunu ve imza yaşını gösterir.",
+    "Start a Microsoft Defender quick or full scan on Windows.": "Microsoft Defender hızlı veya tam taramasını başlatır.",
+    "List Windows device drivers, providers, versions and signature status.": "Windows sürücülerini, sağlayıcılarını, sürümlerini ve imza durumunu listeler.",
+    "Show Windows CPU, motherboard, memory and BIOS inventory.": "İşlemci, anakart, RAM ve BIOS bilgilerini gösterir.",
+    "Show Windows physical disk health and available reliability counters.": "Fiziksel disk sağlığını ve erişilebilen güvenilirlik sayaçlarını gösterir.",
+    "Show BitLocker protection and encryption status without recovery material.": "Kurtarma anahtarlarını göstermeden BitLocker koruma ve şifreleme durumunu listeler.",
+    "List Windows devices with nonzero Configuration Manager error codes.": "Aygıt Yöneticisi hata kodu olan aygıtları listeler.",
+    "Show Windows licensing status without product keys.": "Ürün anahtarlarını göstermeden Windows lisans durumunu listeler.",
+    "List Windows uninstall registry records for the machine and current user.": "Bilgisayarda ve geçerli kullanıcı hesabında yüklü yazılımları listeler.",
+    "Check Windows firewall, Defender, Secure Boot and TPM status.": "Windows güvenlik duvarı, Defender, Güvenli Önyükleme ve TPM durumunu denetler.",
+    "This tool requires a Windows server.": "Bu araç bir Windows sunucusu gerektirir.",
     "Operating system": "İşletim sistemi",
     "Windows requires a Cockpit login.": "Windows için Cockpit kullanıcı bilgileri gerekli.",
     "{name} is unavailable on Windows.": "{name} Windows üzerinde desteklenmiyor.",
@@ -165,9 +179,9 @@ TR = {
     "Collects a load, failed-service and root-disk-usage summary from all registered servers in parallel.":
         "Tüm kayıtlı sunucuların yük, çökmüş servis ve kök disk doluluğu özetini paralel olarak toplar.",
     "Runs a Linux command or Windows PowerShell script on a registered server. Prefer a purpose-built tool when one exists. "
-    "Windows requires Cockpit and does not support as_root. Linux supports SSH fallback.":
+    "Windows as_root requires an already elevated Cockpit session. Linux supports SSH fallback.":
         "Kayıtlı bir sunucuda Linux veya Windows PowerShell komutu çalıştırır. Amaca özel bir araç varsa onu tercih edin. "
-        "Windows için Cockpit gerekir ve as_root desteklenmez. Linux üzerinde SSH yedeği vardır.",
+        "Windows’ta as_root için yönetici yetkili bir Cockpit oturumu gerekir. Linux üzerinde SSH yedeği vardır.",
     "Linux command or Windows PowerShell script": "Linux komutu veya Windows PowerShell betiği",
     "Run with administrator privileges (Cockpit superuser / sudo -n over SSH)":
         "Yönetici yetkisiyle çalıştır (Cockpit superuser / SSH'ta sudo -n)",
@@ -220,7 +234,7 @@ TR = {
     "Returns Windows service state and startup type, or systemd status and recent logs.":
         "Windows servis durumunu ve başlangıç türünü veya systemd durumunu ve son günlükleri döndürür.",
     "Service name (e.g. nginx, httpd.service)": "Servis adı (örn. nginx, httpd.service)",
-    "Lists failed systemd units.": "Çökmüş (failed) systemd unit'lerini listeler.",
+    "Lists failed systemd units or stopped Windows services with failure evidence.": "Başarısız systemd birimlerini veya hata kaydı bulunan durmuş Windows servislerini listeler.",
     "Returns the Cockpit component, version and service state.": "Cockpit bileşenini, sürümünü ve servis durumunu döndürür.",
     "Invalid Cockpit response.": "Geçersiz Cockpit yanıtı.",
     "Reads journalctl or Windows System and Application events (unit matches provider or event data).": "journalctl veya Windows System ve Application olaylarını okur (unit, sağlayıcı veya olay verisiyle eşleşir).",
@@ -242,22 +256,22 @@ TR = {
     "Lists pending package updates (apt on Debian/Ubuntu, dnf on Fedora/RHEL, Windows Update local cache).":
         "Bekleyen paket güncellemelerini listeler (Debian/Ubuntu'da apt, Fedora/RHEL'de dnf, Windows Update yerel önbelleği).",
     "Security updates only": "Sadece güvenlik güncellemeleri",
-    "Returns whether a package is installed, its version and its package info (apt on Debian/Ubuntu, dnf on Fedora/RHEL).":
-        "Bir paketin kurulu olup olmadığını, sürümünü ve paket bilgisini döndürür (Debian/Ubuntu'da apt, Fedora/RHEL'de dnf).",
+    "Looks up a package via apt, dnf or Windows Registry and WinGet.":
+        "apt, dnf veya Windows kayıt defteri ve WinGet üzerinden paket bilgilerini sorgular.",
     "Package name": "Paket adı",
     "Starts, stops, restarts, enables or disables a Windows or systemd service. Reload requires systemd.":
         "Windows veya systemd servisini başlatır, durdurur, yeniden başlatır, etkinleştirir veya devre dışı bırakır. Yeniden yükleme systemd gerektirir.",
     "Service name": "Servis adı",
-    "Installs package updates (apt on Debian/Ubuntu, dnf on Fedora/RHEL).":
-        "Paket güncellemelerini kurar (Debian/Ubuntu'da apt, Fedora/RHEL'de dnf).",
+    "Installs apt or dnf updates, or submits a preauthorized Windows Update task for non-optional software without rebooting.":
+        "apt veya dnf güncellemelerini kurar. Windows’ta önceden yetkilendirilmiş görevi başlatır. İsteğe bağlı güncellemeleri atlar ve yeniden başlatmaz.",
     "No pending security updates.": "Bekleyen güvenlik güncellemesi yok.",
-    "Installs packages (apt on Debian/Ubuntu, dnf on Fedora/RHEL).":
-        "Paket kurar (Debian/Ubuntu'da apt, Fedora/RHEL'de dnf).",
+    "Installs packages with apt, dnf or exact Windows WinGet IDs.":
+        "apt, dnf veya Windows üzerinde tam WinGet kimliğiyle paket kurar.",
     "Package names": "Paket adları",
-    "Removes packages (apt on Debian/Ubuntu, dnf on Fedora/RHEL).":
-        "Paket kaldırır (Debian/Ubuntu'da apt, Fedora/RHEL'de dnf).",
-    "Adds/removes a permanent firewall port or service rule (firewalld or ufw).":
-        "Güvenlik duvarına kalıcı port veya servis kuralı ekler/kaldırır (firewalld veya ufw).",
+    "Removes packages with apt, dnf or exact Windows WinGet IDs.":
+        "apt, dnf veya Windows üzerinde tam WinGet kimliğiyle paket kaldırır.",
+    "Adds or removes a firewall rule. Windows rules allow local subnet traffic on private and domain networks.":
+        "Güvenlik duvarı kuralı ekler veya kaldırır. Windows’ta özel ve etki alanı ağlarındaki yerel alt ağla sınırlıdır.",
     "Port/protocol (e.g. 8080/tcp, 3000-3010/udp)": "Port/protokol (örn. 8080/tcp, 3000-3010/udp)",
     "Firewall service name (e.g. http, https)": "Güvenlik duvarı servis adı (örn. http, https)",
     "Reboots the server.": "Sunucuyu yeniden başlatır.",

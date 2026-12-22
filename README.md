@@ -46,11 +46,26 @@ For a host running [Cockpit for Windows](https://github.com/bmericc/cockpit-for-
 
 For an existing server, click **Test**. On a direct Cockpit connection, if `whoami` returns `DOMAIN\user`, the gateway verifies the operating system with PowerShell and saves the Windows selection. Subsequent checks use PowerShell directly.
 
-Supported tools are `cockpit_info`, `server_info`, `resource_usage`, `network_info`, `fleet_health`, `service_status`, `top_processes`, `available_updates`, `firewall_status`, `read_logs`, `service_action` and `run_remote_command`. Try `service_status` with the service name `Spooler`. Services support start, stop and restart. The actions `enable` and `disable` set the startup type to Automatic and Disabled respectively. Fleet health lists stopped services configured for automatic startup.
+Windows management tools include `failed_services`, `package_info`, `package_install`, `package_remove`, `firewall_rule`, `scan_updates`, `update_history`, `reboot_required`, `antivirus_status`, `antivirus_scan`, `driver_info`, `hardware_info`, `disk_health`, `bitlocker_status`, `device_errors`, `windows_activation`, `installed_software`, `windows_security_status`.
+
+WinGet changes require exact IDs and a working WinGet executable in the connected account. Firewall rules cover only the local subnet on Domain and Private profiles. Removal is limited to gateway-managed rules. Defender scans require confirmation. Some checks, including BitLocker, may require administrator permissions. Stopped automatic services are reported separately from failure evidence.
+
+Other supported tools are `cockpit_info`, `server_info`, `resource_usage`, `network_info`, `fleet_health`, `service_status`, `top_processes`, `available_updates`, `install_updates`, `firewall_status`, `read_logs`, `service_action` and `run_remote_command`. Try `service_status` with the service name `Spooler`. Services support start, stop and restart. The actions `enable` and `disable` set the startup type to Automatic and Disabled respectively. Fleet health lists stopped services configured for automatic startup.
+
+For `install_updates`, an administrator on the target must first run the [setup script](windows/configure-windows-update.ps1) in elevated Windows PowerShell. Replace the local user name below. Each scope is a separate grant.
+
+```powershell
+.\windows\configure-windows-update.ps1 -User local-user -Scope Security
+.\windows\configure-windows-update.ps1 -User local-user -Scope All
+```
+
+Grant only the required scopes. Use `-Remove -Scope Security` or `-Remove -Scope All` to revoke a grant. The on-demand SYSTEM task runs a fixed Windows Update operation. It accepts no command or package from the client. The selected Windows account can also start it outside MCP. Use `security_only=true` for Security and false for All. Preview first, then pass `confirm=true` to submit. Only non-optional software in the local catalog is eligible. Drivers, prompts and updates requiring license acceptance are excluded. The task does not restart Windows.
+
+Poll `available_updates` with the same scope after submission. Check `installation.running` and `last_run` before interpreting `last_result`. Codes are 0 for success or no work, 3010 for reboot required, 10 for search failure, 11 for busy, 12 for download failure, 13 for installation failure or partial success, 14 for skipped prompts or licenses and 1 for other exceptions. A null installation field means the task was inaccessible or missing.
 
 Windows Update uses the local catalog and may lag behind online results. Firewall status includes up to 100 enabled rules. If rule access fails, profiles and the error are returned. Logs cover System and Application. Use `unit` for an exact provider or event data match.
 
-Commands run through direct Cockpit connections in Windows PowerShell as the signed-in user. SSH fallback, `as_root`, `reload` and Linux-specific tools are unavailable. For a read-only smoke test with trusted TLS, set `COCKPIT_WINDOWS_TEST_URL`, `COCKPIT_WINDOWS_TEST_USER` and `COCKPIT_WINDOWS_TEST_PASSWORD`, then run `pytest tests/test_windows_real.py` from `public-gateway`.
+Commands run through direct Cockpit connections in Windows PowerShell as the signed-in user. On Windows, as_root checks for an already elevated token before running a command. It never elevates a limited session. SSH fallback, reload and Linux-specific tools are unavailable. For a read-only smoke test with trusted TLS, set `COCKPIT_WINDOWS_TEST_URL`, `COCKPIT_WINDOWS_TEST_USER` and `COCKPIT_WINDOWS_TEST_PASSWORD`, then run `pytest tests/test_windows_real.py` from `public-gateway`.
 
 ### Linux targets
 

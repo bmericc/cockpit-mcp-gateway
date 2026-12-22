@@ -331,6 +331,11 @@ async def test_windows_cockpit(cockpit, servers_file, ssh):
         assert "superuser" not in msg
         assert msg["spawn"][:5] == ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand"]
         scripts.append(base64.b64decode(msg["spawn"][-1]).decode("utf-16le"))
+    await call("run_remote_command", dict(args, command="whoami", as_root=True, confirm=True))
+    admin = cockpit.fake.opened[-1]
+    assert "superuser" not in admin
+    script = base64.b64decode(admin["spawn"][-1]).decode("utf-16le")
+    assert "IsInRole" in script and script.endswith("whoami")
     assert scripts[-1].endswith(command)
     assert "Restart-Service -Name 'Spooler'" in scripts[-2]
     assert ssh == []
@@ -339,7 +344,6 @@ async def test_windows_cockpit(cockpit, servers_file, ssh):
 async def test_windows_rejects_unsupported_operations(cockpit, servers_file, ssh):
     servers_file(cockpit_server(cockpit.url, platform="windows"))
     for name, args in [
-        ("run_remote_command", {"command": "whoami", "as_root": True}),
         ("package_install", {"name": "nginx"}),
         ("service_action", {"service": "Spooler", "action": "reload"}),
         ("service_status", {"service": "a'; whoami; #"}),
