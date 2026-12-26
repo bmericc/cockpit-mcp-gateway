@@ -3,7 +3,7 @@ asyncssh==2.24.2
 # asyncssh needs bcrypt to open passphrase-protected OpenSSH keys
 bcrypt==5.1.0
 cryptography==51.0.1
-fastapi==0.168.1
+fastapi==0.168.4
 httpx==0.29.0
 httpx2==2.18.1
 itsdangerous==2.2.0
