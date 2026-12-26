@@ -294,3 +294,4 @@ python -m pytest
 [GNU GPL v3](LICENSE)
 
 <a href="https://serverdex.io/server/io-github-bmericc-cockpit-mcp-gateway?utm_source=badge"><img src="https://serverdex.io/brand/badge-light.svg" alt="Cockpit MCP Gateway — listed on Serverdex" width="123" height="40" loading="lazy"></a>
+<a href="https://mcprush.com/to/cockpit-mcp-gateway?ref=badge"><img height="20" src="https://mcprush.com/badge/cockpit-mcp-gateway/score.svg?theme=light" alt="Cockpit MCP Gateway on mcprush" /></a>
